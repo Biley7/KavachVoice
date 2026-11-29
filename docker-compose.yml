@@ -1,0 +1,53 @@
+# KavachVoice — Phase 0 orchestration.
+#
+# Zero-key boot: every variable is optional and passed through `environment`
+# with an empty default. There is deliberately NO `env_file:` directive, so
+# `docker compose up --build` succeeds even when no `.env` file exists.
+services:
+  backend:
+    build:
+      context: ./backend
+    image: kavachvoice-backend:phase0
+    container_name: kavachvoice-backend
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      WHATSAPP_API_TOKEN: ${WHATSAPP_API_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - kavach-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Optional public override; blank keeps same-origin /api via Nginx.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: kavachvoice-frontend:phase0
+    container_name: kavachvoice-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - kavach-net
+    restart: unless-stopped
+
+networks:
+  kavach-net:
+    driver: bridge
