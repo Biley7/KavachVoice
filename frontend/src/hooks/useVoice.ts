@@ -100,6 +100,21 @@ function hasSpeechSynthesis(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** Normalize a BCP-47 tag for comparison (e.g. "bn_IN" -> "bn-in"). */
+function normalizeVoiceTag(tag: string): string {
+  return tag.replace(/_/g, "-").toLowerCase();
+}
+
+/**
+ * Choose the best available voice for `lang`.
+ *
+ * Falls back gracefully when a specific regional OS voice (for example a
+ * Bengali `bn-IN` voice) is not installed: exact tag -> same base language ->
+ * any offline-capable voice -> the browser default -> the first installed
+ * voice. Returns null only when the browser exposes no voices at all, in which
+ * case the caller still speaks using an explicit `lang` so guidance is never
+ * silently dropped.
+ */
 function pickVoice(
   voices: SpeechSynthesisVoice[],
   lang: ResolvedLanguage,
@@ -107,17 +122,23 @@ function pickVoice(
   if (voices.length === 0) {
     return null;
   }
-  const lower = lang.toLowerCase();
-  const exact = voices.find((voice) => voice.lang.toLowerCase() === lower);
+  const target = normalizeVoiceTag(lang);
+  const base = target.split("-")[0];
+
+  const exact = voices.find((voice) => normalizeVoiceTag(voice.lang) === target);
   if (exact) {
     return exact;
   }
-  const prefix = lower.split("-")[0];
-  const prefixMatch = voices.find((voice) =>
-    voice.lang.replace(/_/g, "-").toLowerCase().startsWith(prefix),
+  const sameLanguage = voices.find(
+    (voice) => normalizeVoiceTag(voice.lang).split("-")[0] === base,
   );
-  if (prefixMatch) {
-    return prefixMatch;
+  if (sameLanguage) {
+    return sameLanguage;
+  }
+  // Prefer an offline-capable voice over a network voice as a last resort.
+  const localVoice = voices.find((voice) => voice.localService);
+  if (localVoice) {
+    return localVoice;
   }
   return voices.find((voice) => voice.default) ?? voices[0] ?? null;
 }
