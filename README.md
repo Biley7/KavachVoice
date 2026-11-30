@@ -1,324 +1,171 @@
 # KavachVoice
 
-**A voice-first, real-time scam and UPI panic shield for India — Everyday Access for All.**
+**Voice-First Real-Time Scam & UPI Panic Shield for India**
 
-KavachVoice listens (through the browser's speech recognition) for the words
-Indian scam callers actually use — "digital arrest", fake electricity cut-offs,
-UPI/QR "receive money" traps, KYC/SIM-block threats, and OTP / screen-share
-requests — and answers back in plain, calm language in English, Hindi, or Bengali.
+*Built for the **Scaler × Wispr Flow: Build for Bharat** hackathon (Round 2 — Theme: Everyday Access for All).*
 
-It is designed for elderly and first-time smartphone users: when someone is
-already panicking mid-call, KavachVoice tells them to hang up, explains why the
-call is fake, prepares a 1-tap WhatsApp relief note for family, and drafts a
-ready-to-read **1930** cybercrime reporting script.
+[![Zero-Key Docker](https://img.shields.io/badge/Zero--Key_Docker-docker_compose_up-0E8A7D?style=flat&logo=docker&logoColor=white)](#quick-start-zero-keys-required)
+[![React 19 + TypeScript](https://img.shields.io/badge/Frontend-React_19_%2B_TypeScript-0D253F?style=flat&logo=react&logoColor=61DAFB)](./frontend/package.json)
+[![FastAPI + Python 3.12](https://img.shields.io/badge/Backend-FastAPI_%2B_Python_3.12-0D253F?style=flat&logo=fastapi&logoColor=009688)](./backend/requirements.txt)
+[![88 Pytest Tests](https://img.shields.io/badge/Pytest-88_Passed-15803D?style=flat&logo=pytest&logoColor=white)](#testing--verification)
+[![Theme: Everyday Access for All](https://img.shields.io/badge/Theme-Everyday_Access_for_All-D97706?style=flat)](#why-kavachvoice-exists)
 
-> **Status: Phases 0–3 complete and verified.** The full
-> voice → analysis → relief → reporting flow boots from a single
-> `docker compose up --build` with **zero API keys**. Every external integration
-> is optional. See [What works today](#what-works-today) and
-> [Honest limitations](#honest-limitations).
+[**Live Web App (Vercel)**](https://kavach-voice-phi.vercel.app/) · [**Watch Demo Video (YouTube)**](https://youtu.be/2Y2WHvciYcw?si=ZU_JnkjjwWyrH93z) · [**1-Command Quick Start**](#quick-start-zero-keys-required) · [**API Reference**](#api-reference)
+
+> **Live Deployment Note (Render Free Tier):** Try the hosted web app at **[https://kavach-voice-phi.vercel.app/](https://kavach-voice-phi.vercel.app/)**. The backend API runs on Render's free tier (`https://kavachvoice.onrender.com`), so the very first request after 15 minutes of inactivity may take ~45–50 seconds to wake up—wait for the top status pill to switch to `Shield Ready`, or run locally with zero cold start via `docker compose up --build`.
 
 ---
 
-## Table of contents
+## Live Demo Video
 
-- [Quick start (zero keys required)](#quick-start-zero-keys-required)
-- [What KavachVoice does](#what-kavachvoice-does)
-- [What works today](#what-works-today)
-- [Honest limitations](#honest-limitations)
-- [Architecture](#architecture)
-- [Repository structure](#repository-structure)
-- [Required software](#required-software)
-- [Optional environment configuration](#optional-environment-configuration)
-- [Local development](#local-development)
-- [API reference](#api-reference)
-- [Health endpoint verification](#health-endpoint-verification)
-- [Testing](#testing)
+[![Watch the KavachVoice Demo Video](https://img.youtube.com/vi/2Y2WHvciYcw/hqdefault.jpg)](https://youtu.be/2Y2WHvciYcw?si=ZU_JnkjjwWyrH93z)
+
+*End-to-end walkthrough: live multilingual voice check, Speakerphone Live auto-interrupt, live Bengali/Hindi re-translation, WhatsApp Safety & Relief Note, hands-free 1930 voice command, and noisy Amber safety hold.*
 
 ---
 
-## Quick start (zero keys required)
+## Why KavachVoice Exists
 
-No `.env` file and no API keys are needed.
+Elderly parents (55+), retirees, and first-time UPI users across India face weekly fear-mongering scam calls and links—"Digital Arrest" / CBI impersonation, ₹10 electricity-cutoff threats, UPI QR/collect "receive money" traps, KYC/SIM blocks, and OTP or screen-share hijacks. When a caller manufactures panic and threatens arrest or account freeze within minutes, typing English search queries or reading fine print fails—**speaking out loud in a mother tongue is the only interface that works**.
+
+- **Voice-first calm in under 15 seconds:** Listens in plain English, Hindi, Bengali, or code-switched Hinglish/Benglish and speaks back clear instructions to hang up before money is sent.
+- **Persistent WhatsApp Safety & Relief Note:** Produces localized written proof explaining *why* the call is fake so users can re-read calmly or alert a trusted family member in one tap.
+- **Golden-hour 1930 readiness:** Generates an IST-timestamped **1930** National Cyber Crime Helpline read-back script and 3-item evidence checklist to speed up official reporting.
+
+---
+
+## End-to-End Capabilities (What Works Today)
+
+Every feature below is implemented on `main` and exercised by the backend test suite and frontend TypeScript build:
+
+- **Multilingual Voice Check & Live UI Translation (`en-IN`, `hi-IN`, `bn-IN`):** Understands English, Hindi (Devanagari), Bengali, and Romanized Hinglish / Benglish code-switching while preserving critical terms (`UPI`, `OTP`, `KYC`, `CBI`, `APK`). Switching the top language pill (`Auto`, `हिंदी`, `বাংলা`, `English`) re-translates both the interface chrome and the active verdict live without replaying audio.
+- **Dual Voice Modes:**
+  - **Describe Call:** Tap once (`Tap & Speak`) and describe what the caller or message is saying (with an expandable manual type/paste fallback).
+  - **Speakerphone Live:** Continuous browser microphone listening (`Tap to Listen`) while a suspicious call is on speakerphone, highlighting real-time coercion phrases (`Warning words heard so far`) and interrupting automatically with a full-width **RED `"HANG UP NOW — LIVE SCAM DETECTED"`** banner (`role="alert"`)—plus a built-in **Simulate Live Scam Call** preview that streams a Hinglish Digital Arrest transcript word by word.
+- **5 Built-In Offline Indian Scam Shields (Zero Keys Required):** Deterministic weighted classifier (`RED` threshold `>= 60`, coercion boost capped at `+18`) across:
+  1. **Digital Arrest / CBI / Parcel** (`digital_arrest`)
+  2. **Electricity ₹10 Cutoff Link** (`electricity_cutoff`)
+  3. **UPI Collect / QR "Receive Money" Trap** (`upi_collect_qr`)
+  4. **Bank KYC / SIM Block** (`kyc_sim_block`)
+  5. **OTP / Screen-Share Hijack** (`otp_screenshare`, covering OTP, AnyDesk, TeamViewer, RustDesk, QuickSupport)
+  Includes Indian rupee amount extraction (`₹`, `Rs`, `INR`, `rupaye`, `taka`, `lakh`, `crore`, `hazar`) across ASCII, Devanagari (`०-९`), and Bengali (`০-৯`) digits while ignoring phone numbers, OTPs, and timestamps.
+- **Anti-False-Reassurance Noise Guard:** Low-confidence (`< 0.65`) or short/garbled audio (`< 4` words) **never** receives a false `GREEN` verdict—KavachVoice defaults to an **AMBER Pause & Verify** hold with a spoken clarification question (unless a strong `>= 60` scam signal is already matched) and reveals **3 large tap-only fallback cards** (`Police / threat call`, `Payment / link / bill`, `OTP / KYC / bank`) after 2 failed voice attempts or when browser speech recognition is unavailable/blocked.
+- **Hands-Free Post-Verdict Voice Commands:** Tap **Speak Next Step** and say `"1930 report"`, `"Alert family"`, `"WhatsApp"`, `"Replay"`, or `"Check another"` (with English, Hindi, and Bengali aliases) to trigger follow-up actions hands-free.
+- **WhatsApp Safety & Relief Note + Trusted Family Contact:** Generates a localized reassurance card with 1-tap `https://wa.me` links for self and a device-local trusted family contact (`localStorage`), keeps the last 3 relief notes on-device, and includes an optional env-gated WhatsApp Cloud API auto-push endpoint (`POST /api/whatsapp/send`).
+- **1930 National Cyber Crime Helpline Script:** Generates a structured incident summary via `POST /api/report-1930` with an IST timestamp (`Asia/Kolkata`), extracted amount, spoken read-back script, 3-item evidence checklist, and `tel:1930` / `https://cybercrime.gov.in` links. *(Text-only preparation helper—never auto-dials or submits a government complaint.)*
+- **Mic-Less Evaluator Mode:** Collapsible **Demo Scenarios** drawer with 5 realistic Indian test inputs (`Digital Arrest Call (Hinglish)`, `Electricity ₹10 Link (English)`, `UPI QR / PIN Trap (বাংলা)`, `Noisy / Unclear Audio`, `Safe Everyday Call`) sent directly to the real `POST /api/analyze` engine for instant evaluation without a microphone.
+- **Optional Safety-Positive Gemini Deep-Check:** When `GEMINI_API_KEY` is set, Gemini (`gemini-3.5-flash-lite` by default) is consulted *only* for ambiguous `AMBER` cases and can only strengthen to `RED`—it never runs on deterministic `RED`, never outputs `GREEN`, and never invents amounts or matched phrases.
+
+---
+
+## Quick Start (Zero Keys Required)
+
+No `.env` file and no API keys are required.
 
 ```bash
 git clone https://github.com/Biley7/KavachVoice.git
 cd KavachVoice
 docker compose up --build
-# Open http://localhost:3000
 ```
 
-Then open:
+Once both containers pass health checks:
 
-- App: <http://localhost:3000>
-- Health (through Nginx): <http://localhost:3000/api/health>
+- **Web App:** <http://localhost:3000>
+- **Health Endpoint (via Nginx):** <http://localhost:3000/api/health>
+- **Stop Services:** `docker compose down`
 
-To stop:
+`docker-compose.yml` has no `env_file:` directive and passes every optional environment variable with safe defaults (`${VAR:-}`), so the full stack boots offline with zero credentials.
 
-```bash
-docker compose down
-```
+### Local Development (Without Docker)
 
-`docker-compose.yml` never references `env_file`, so Compose succeeds even when
-no `.env` file exists. Every optional variable is passed through `environment:`
-with an empty default (`${VAR:-}`).
+- **Backend (Python 3.12):**
+  ```bash
+  cd backend
+  python3.12 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  uvicorn app.main:app --reload --port 8000
+  ```
+  API health runs at <http://localhost:8000/api/health> and interactive OpenAPI docs at <http://localhost:8000/docs>.
 
-## What KavachVoice does
+- **Frontend (Node.js 24):**
+  ```bash
+  cd frontend
+  npm install
+  npm run dev
+  ```
+  The Vite dev server runs at <http://localhost:5173> and proxies `/api` to `http://localhost:8000` (configured in `frontend/vite.config.ts`).
 
-KavachVoice is a three-step safety companion that a person can use *while a
-suspicious call is happening*:
-
-1. **Listen** — capture what the caller is saying (live on speakerphone, or by
-   describing the call in your own words).
-2. **Explain** — classify the scam, explain in plain language *why* it is fake,
-   and surface the exact phrases that triggered the warning.
-3. **Act** — give one-tap relief: a WhatsApp safety note for family, and a
-   ready-to-read script for the **1930** national cybercrime helpline.
-
-## What works today
-
-Everything below is implemented in this repository and exercised by the test
-suites. Nothing here is aspirational.
-
-### Backend (FastAPI, Python 3.12)
-
-- **`GET /api/health`** — deterministic readiness contract; reports whether the
-  optional LLM and WhatsApp integrations are configured. Never exposes secrets.
-- **`POST /api/analyze`** — the offline intelligence core:
-  - Rule-based, deterministic classification across five Indian scam vectors:
-    Digital Arrest, Electricity Disconnection, UPI / QR Payment, KYC / SIM Block,
-    and OTP / Screen-Share.
-  - Language resolution for English, Hindi (Devanagari), Bengali, and Romanized
-    Hinglish / Benglish (including natural code-switching).
-  - Indian currency extraction and normalization (₹, Rs, INR, lakh, crore,
-    हज़ार, টাকা, …).
-  - Transparent `matched_signals` — every warning cites the exact phrase found.
-  - Coercion/urgency boosters and a noise guard that refuses to reassure on
-    unclear or low-confidence input.
-  - A localized **WhatsApp Relief** payload (title, plain-language explanation,
-    exactly two action steps, a formatted message, and `wa.me` share links).
-- **`POST /api/whatsapp/send`** — dispatch a relief message through the WhatsApp
-  Cloud API when credentials are set; otherwise return a valid 1-tap `wa.me`
-  link. Always returns a usable URL; never crashes on provider failure.
-- **`POST /api/report-1930`** — build a read-aloud 1930 script with an IST
-  timestamp, the scam category, the demanded amount, and a 3-item evidence
-  checklist. **This generates text only — it never contacts the helpline or
-  submits a government complaint.**
-- **Optional Gemini deep-check** — only runs when a key is configured, only on
-  ambiguous (AMBER) results, and can only *strengthen* to RED. It never downgrades
-  a verdict, never outputs GREEN, and never invents amounts or evidence.
-
-### Frontend (React 19 + TypeScript + Vite + Tailwind CSS v4)
-
-- **Voice capture** via the browser Web Speech API, in two modes:
-  - **Describe Call / Message** — speak a short description; one turn.
-  - **Speakerphone Live** — continuous listening that checks the transcript
-    every few seconds and interrupts the moment a live scam is confirmed.
-- **Spoken guidance** via the browser Speech Synthesis API, with a graceful
-  fallback: if a specific regional OS voice (e.g. a Bengali voice) is not
-  installed, the closest available voice is used so guidance is never silently
-  dropped. Mute toggle included.
-- **Live RED interruption** — a full-width, screen-reader (`role="alert"`)
-  banner: **"HANG UP NOW — LIVE SCAM DETECTED"**.
-- **WhatsApp Relief card** — copy the note, message yourself, or alert a saved
-  family contact in one tap.
-- **Trusted family contact** — saved **only in this browser** (localStorage);
-  never uploaded to any server.
-- **1930 cybercrime script modal** — read the script aloud, copy it, and tap
-  through `tel:1930` / `cybercrime.gov.in` links. Clearly labelled as text-only.
-- **Mic-less demo scenarios** — five built-in transcripts (including a Hinglish
-  digital-arrest call and a Bengali UPI trap) sent to the *real* engine, so
-  evaluators can see genuine verdicts with no microphone.
-- **Simulated live call** — streams a sample scam transcript word by word to
-  demonstrate the live interruption.
-- **Recent relief notes** — the last three verdicts, kept on-device.
-- **Accessibility** — large tap targets, calm high-contrast palette, `aria-live`
-  status, and `prefers-reduced-motion` support.
-
-## Honest limitations
-
-KavachVoice is a **safety aid, not a guarantee.** Read this before relying on it:
-
-- **The classifier is deterministic and rule-based, not a trained ML model.**
-  It matches known Indian scam patterns and can miss novel or unusual wording.
-  A GREEN result means "no known signal was found", not "this call is safe".
-- **Speech recognition is the browser's, not ours.** It uses the Web Speech API
-  (in Chrome this streams audio to Google's servers), so quality depends on
-  browser, OS, network, and accent. The backend receives *text* — it does not
-  capture or store audio itself.
-- **Speech synthesis uses OS/browser voices.** If a regional voice is missing, a
-  fallback voice is used; pronunciation may be imperfect.
-- **WhatsApp Cloud auto-push is optional.** With no credentials, the app only
-  produces 1-tap `wa.me` links — opening WhatsApp is a user action; nothing is
-  sent from the server.
-- **1930 reporting is text only.** The app never calls the helpline, never files
-  a complaint, and is not affiliated with any government body. Always report
-  through official channels.
-- **Gemini deep-check is optional and secondary.** Without a key the built-in
-  shield runs alone; with a key it can only *upgrade* ambiguous results to RED.
-- **No accounts, no database, no auth.** Nothing is stored server-side. The
-  family contact and recent notes live in your browser's localStorage.
-- **Not legal, medical, or financial advice.** For real emergencies, contact the
-  authorities directly.
+---
 
 ## Architecture
 
 ```text
-  Browser (React 19 SPA + Web Speech API)
+  Browser (React 19 + TypeScript + Web Speech API)
      │  http://localhost:3000
      ▼
-┌────────────────────────────────────┐
-│ frontend (nginx:alpine)            │
-│  • serves the built React app      │
-│  • SPA fallback (try_files)        │
-│  • proxies /api/ ────────────────┐ │
-└──────────────────────────────────┼─┘
-                                   │ http://backend:8000/api/
-                                   ▼
-                     ┌─────────────────────────────────────┐
-                     │ backend (python:3.12-slim, FastAPI) │
-                     │  • GET  /api/health                 │
-                     │  • POST /api/analyze                │
-                     │  • POST /api/whatsapp/send          │
-                     │  • POST /api/report-1930            │
-                     │  • optional: Gemini · WhatsApp Cloud│
-                     └─────────────────────────────────────┘
+┌────────────────────────────────────────┐
+│ frontend (nginx:alpine)                │
+│  • Serves built Vite / Tailwind v4 SPA │
+│  • SPA fallback & immutable /assets/   │
+│  • Reverse-proxies /api/ ────────────┐ │
+└──────────────────────────────────────┼─┘
+                                       │ http://backend:8000/api/
+                                       ▼
+                     ┌─────────────────────────────────────────┐
+                     │ backend (python:3.12-slim, FastAPI)     │
+                     │  • GET  /api/health                     │
+                     │  • POST /api/analyze                    │
+                     │  • POST /api/whatsapp/send              │
+                     │  • POST /api/report-1930                │
+                     │  • Core: deterministic offline shield   │
+                     │  • Optional: Gemini · WhatsApp Cloud    │
+                     └─────────────────────────────────────────┘
 ```
 
-- **Same-origin API:** the frontend always calls `/api/...` through Nginx, so no
-  CORS configuration is needed.
-- **Zero-key boot:** both services start with no credentials configured.
-- **Health-gated startup:** the frontend waits for the backend to report healthy
-  (`condition: service_healthy`) before it starts.
+- **Same-origin API routing:** In Docker and Vite dev mode, the frontend calls `/api/...` on the same origin through Nginx or Vite proxy.
+- **Health-gated startup:** The `frontend` container waits for `backend` to pass its `/api/health` check (`condition: service_healthy`).
+- **Split cloud hosting support:** Setting `VITE_API_BASE_URL` at build time routes API requests to an external backend URL (such as Render) while keeping zero secrets in the client bundle.
 
-## Repository structure
+---
 
-```text
-.
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-├── README.md
-│
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   ├── pytest.ini
-│   ├── app/
-│   │   ├── main.py                 # FastAPI app factory
-│   │   ├── core/config.py          # typed, optional-only settings
-│   │   ├── schemas/shield.py       # Pydantic v2 request/response contracts
-│   │   ├── api/routes.py           # the four HTTP endpoints
-│   │   └── services/
-│   │       ├── scam_engine.py          # deterministic multilingual classifier
-│   │       ├── relief_builder.py       # localized verdict / WhatsApp / 1930 copy
-│   │       ├── wa_links.py             # wa.me URL construction
-│   │       ├── whatsapp_optional.py    # Cloud API dispatch + fallback
-│   │       └── llm_optional.py         # optional Gemini enhancement
-│   └── tests/
-│       ├── test_health.py
-│       ├── test_scam_engine.py
-│       ├── test_routes.py
-│       └── test_integrations.py
-│
-└── frontend/
-    ├── Dockerfile
-    ├── nginx.conf
-    ├── package.json
-    ├── tsconfig.json
-    ├── vite.config.ts
-    ├── index.html
-    └── src/
-        ├── main.tsx
-        ├── App.tsx
-        ├── index.css               # design tokens (Tailwind v4 @theme)
-        ├── types/shield.ts         # mirrors the backend contract
-        ├── types/speech.d.ts       # Web Speech API types
-        ├── services/api.ts         # same-origin API client
-        ├── data/demoScenarios.ts   # mic-less evaluation inputs
-        ├── hooks/
-        │   ├── useVoice.ts         # STT + TTS
-        │   ├── useAudioMeter.ts    # microphone level meter
-        │   └── useFamilyContact.ts # on-device family contact + recent notes
-        └── components/
-            ├── AppShell.tsx
-            ├── MicStage.tsx
-            ├── VerdictCard.tsx
-            ├── WhatsAppReliefCard.tsx
-            ├── Report1930Modal.tsx
-            ├── FamilyContactDrawer.tsx
-            ├── DemoScenariosDrawer.tsx
-            ├── RecentReliefNotes.tsx
-            ├── FallbackCards.tsx
-            └── LanguagePill.tsx
-```
+## Privacy & Honest Boundaries
 
-## Required software
+KavachVoice is a **panic-breaking safety aid, not a guarantee**:
 
-- **Docker Desktop** (with Docker Compose v2) — for the zero-key boot.
-- **Node.js 24** and npm — only for local frontend development.
-- **Python 3.12** — only for local backend development (the version pinned in
-  Docker).
+- **Deterministic rule-based classifier:** The offline core (`backend/app/services/scam_engine.py`) matches known Indian scam patterns and coercion cues rather than running an opaque ML model. A `GREEN` result means no known scam indicator was matched—not that a call is guaranteed safe.
+- **Browser-handled speech capture & synthesis:** Audio capture relies on the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) and playback uses `speechSynthesis` with graceful regional voice fallback. The FastAPI backend only receives transcribed text—it never records or stores audio.
+- **Zero server-side accounts or database:** Nothing is persisted on the server. Trusted family contact details (`kavachvoice_family_contact`) and the last 3 relief notes (`kavachvoice_recent_relief`) live strictly in browser `localStorage`.
+- **1930 reporting is text-only:** `POST /api/report-1930` prepares a summary, read-back script, and checklist; it never contacts `1930`, files a complaint, or represents any government agency.
 
-## Optional environment configuration
+---
 
-Every variable is optional. Copy the example file only if you want to enable an
-integration:
+## Optional Environment Configuration
+
+Every variable below is optional. Copy `.env.example` to `.env` only if you want to enable optional cloud integrations:
 
 ```bash
 cp .env.example .env
 ```
 
-| Variable | Required | Effect when unset |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | No | `llm_deep_check` reports `key not set`; the built-in offline shield is used alone. |
-| `GEMINI_MODEL` | No | Defaults to `gemini-3.5-flash-lite`; only used when `GEMINI_API_KEY` is set. |
-| `WHATSAPP_API_TOKEN` | No | `whatsapp_auto_push` reports `key not set`; 1-tap `wa.me` links are used. |
-| `WHATSAPP_PHONE_ID` | No | `whatsapp_auto_push` reports `key not set` (both WhatsApp vars are required together). |
-| `VITE_API_BASE_URL` | No | Blank keeps same-origin `/api` requests through Nginx (Docker). Set it only for split cloud hosting. |
+| Variable | Required | Default | Effect when unset / behavior |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | No | `""` | `llm_deep_check` reports `"key not set"`; the deterministic offline shield runs alone with zero outbound LLM calls. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Overrides the Gemini model used when `GEMINI_API_KEY` is set (AMBER-to-RED safety escalation only). |
+| `WHATSAPP_API_TOKEN` | No | `""` | Meta WhatsApp Cloud API bearer token; when unset, `POST /api/whatsapp/send` returns a 1-tap `https://wa.me` fallback link. |
+| `WHATSAPP_PHONE_ID` | No | `""` | WhatsApp Cloud API phone number ID (both `WHATSAPP_API_TOKEN` and `WHATSAPP_PHONE_ID` must be set together). |
+| `WHATSAPP_GRAPH_VERSION` | No | `v21.0` | Optional Graph API version setting in `backend/app/core/config.py`. |
+| `VITE_API_BASE_URL` | No | `""` | Leave blank for same-origin `/api` requests via Nginx; set only for split frontend/backend hosting. Never place secrets in `VITE_*` variables. |
 
-Notes:
+---
 
-- Docker Compose reads a repo-root `.env` for `${VAR:-}` interpolation and
-  injects the values into the container environment. The backend application
-  itself never reads a `.env` file, so its behavior stays deterministic.
-- `.env` and other environment-specific files are git-ignored; only
-  `.env.example` is committed.
-- Never put a private backend credential in a `VITE_*` variable — those are
-  embedded in the public frontend bundle.
+## API Reference
 
-## Local development
-
-### Backend (Python 3.12)
-
-```bash
-cd backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-The API is then at <http://localhost:8000/api/health> and the interactive docs at
-<http://localhost:8000/docs>.
-
-### Frontend (Node 24)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-The dev server runs at <http://localhost:5173> and proxies `/api` to
-`http://localhost:8000` (see `vite.config.ts`), so the app uses same-origin
-requests during development too.
-
-## API reference
-
-All endpoints are served under `/api` and proxied through Nginx.
+All endpoints are served under `/api` (FastAPI OpenAPI docs available locally at `/docs`).
 
 ### `GET /api/health`
+
+Deterministic readiness check exposing coarse integration status without ever leaking credential values.
 
 ```json
 {
@@ -332,13 +179,13 @@ All endpoints are served under `/api` and proxied through Nginx.
 
 ### `POST /api/analyze`
 
-Classify a transcript and build a localized relief verdict.
+Classify a transcript (or `fallback_card`) and compose localized verdict copy plus a WhatsApp Relief payload.
 
 ```bash
 curl -s -X POST http://localhost:3000/api/analyze \
-  -H 'Content-Type: application/json' \
+  -H "Content-Type: application/json" \
   -d '{
-    "transcript": "Phone pe CBI police bol rahe hain, mera parcel pakda gaya hai, 50,000 rupaye transfer karo warna digital arrest ho jayega.",
+    "transcript": "Phone pe CBI police bol rahe hain mera FedEx parcel pakda gaya hai aur 50,000 rupaye transfer karna hoga warna digital arrest ho jayega, call mat katna.",
     "language": "auto",
     "confidence": 0.94,
     "input_mode": "speakerphone_live",
@@ -347,33 +194,30 @@ curl -s -X POST http://localhost:3000/api/analyze \
   }'
 ```
 
-Selects among five categories plus `unclear_audio` / `suspicious_pressure` /
-`likely_safe`, and returns `risk_level` (`RED`/`AMBER`/`GREEN`), `risk_score`
-(0–100), `matched_signals`, `extracted_amount`, localized copy, and a
-`whatsapp_relief` payload with `wa_self_url` and `wa_family_url`.
+- **Request fields (`AnalyzeRequest`):** `transcript` (max 3000 chars), `language` (`"auto" | "en-IN" | "hi-IN" | "bn-IN"`), `confidence` (`0.0–1.0`), `input_mode` (`"voice_describe" | "speakerphone_live" | "fallback_card" | "demo"`), `failed_attempts` (`0–10`), `fallback_card` (`"police_threat" | "payment_link" | "otp_kyc" | null`), `family_name`, `family_phone`.
+- **Response fields (`AnalyzeResponse`):** `risk_level` (`RED` / `AMBER` / `GREEN`), `risk_score` (`0–100`), `scam_category`, `scam_label`, `detected_language`, `headline`, `explanation`, `action_steps` (2 steps), `spoken_reply`, `matched_signals`, `extracted_amount`, `needs_clarification`, `clarification_question`, `show_fallback_cards`, `engine_mode`, `llm_status`, and `whatsapp_relief` (including `wa_self_url` and `wa_family_url`).
 
 ### `POST /api/whatsapp/send`
 
-Send via the WhatsApp Cloud API when configured; otherwise return a share link.
+Dispatch a relief message via the Meta WhatsApp Cloud API when both credentials and a valid recipient are present; otherwise safely return a 1-tap `https://wa.me` share link.
 
 ```json
 {
   "recipient_phone": "9876543210",
-  "message": "KavachVoice relief note…",
+  "message": "KavachVoice — Safety & Relief Note...",
   "recipient_role": "family"
 }
 ```
 
-Returns `status` of `sent`, `key_not_set_fallback`, or `provider_error_fallback`,
-always with a valid `wa_url`.
+Returns `status` of `"sent"`, `"key_not_set_fallback"`, or `"provider_error_fallback"` along with `detail` and a valid `wa_url`.
 
 ### `POST /api/report-1930`
 
-Build a read-aloud 1930 script. **Does not contact the helpline.**
+Generate an IST-timestamped **1930** National Cyber Crime Helpline incident summary, spoken read-back script, and 3-item evidence checklist. **Does not contact the helpline or submit any report.**
 
 ```json
 {
-  "transcript": "They said my parcel had drugs and demanded money.",
+  "transcript": "They said my parcel had drugs and demanded ₹50,000.",
   "scam_category": "digital_arrest",
   "scam_label": "Digital Arrest Scam",
   "language": "en-IN",
@@ -381,57 +225,115 @@ Build a read-aloud 1930 script. **Does not contact the helpline.**
 }
 ```
 
-Returns `helpline_number` (`1930`), `portal_url` (`https://cybercrime.gov.in`),
-`incident_timestamp_ist`, `incident_summary`, `spoken_readback_script`, and a
-`checklist`.
+Returns `helpline_number` (`"1930"`), `portal_url` (`"https://cybercrime.gov.in"`), `incident_timestamp_ist`, `scam_category_label`, `demanded_amount`, `incident_summary`, `spoken_readback_script`, and `checklist`.
 
-## Health endpoint verification
+---
 
-With the stack running:
+## Testing & Verification
 
-```bash
-curl -i http://localhost:3000/api/health
-```
+### Backend (`88` Pytest Tests)
 
-Expected with zero keys:
-
-```json
-{
-  "status": "ok",
-  "service": "KavachVoice API",
-  "offline_shield_ready": true,
-  "llm_deep_check": "key not set",
-  "whatsapp_auto_push": "key not set"
-}
-```
-
-## Testing
-
-### Backend
-
-If you have Python 3.12 locally:
+Run inside the pinned Docker container (no local Python setup needed):
 
 ```bash
-cd backend
-pytest -v
+docker compose run --rm backend pytest -q
 ```
 
-On hosts without Python 3.12, run the suite in the pinned container:
+Or locally with Python 3.12 (`cd backend && pytest -v`):
 
-```bash
-docker compose run --rm backend pytest -v
-```
+| Test File | Tests | Verified Coverage |
+| --- | --- | --- |
+| `backend/tests/test_health.py` | 6 | `/api/health` contract, zero-key boot, partial WhatsApp credentials, secret non-exposure |
+| `backend/tests/test_integrations.py` | 17 | Gemini zero-key/AMBER-only/no-GREEN/no-invented-evidence/fallback & WhatsApp Cloud dispatch/fallbacks |
+| `backend/tests/test_routes.py` | 27 | `/api/analyze`, `/api/whatsapp/send`, `/api/report-1930`, fallback cards validation, multilingual `why_fake` & GREEN labels |
+| `backend/tests/test_scam_engine.py` | 38 | Language resolution (`en-IN`/`hi-IN`/`bn-IN`/Hinglish/Benglish), INR extraction, all 5 scam vectors, noise/confidence guards, isolated urgency AMBER hold |
 
-The suite covers the health contract, the full scam engine (language resolution,
-amount extraction, each scam vector, coercion boosters, noise/confidence guards),
-the localized relief and 1930 composition, route wiring, and the optional
-integration fallbacks (no key, provider error, and that credential values are
-never exposed).
-
-### Frontend
+### Frontend (`TypeScript + Vite`)
 
 ```bash
 cd frontend
-npm run typecheck   # TypeScript strict compilation
-npm run build       # strict type-check + production Vite build
+npm run typecheck   # tsc --noEmit
+npm run build       # tsc --noEmit && vite build
+```
+
+---
+
+## Repository Structure
+
+```text
+.
+├── .env.example
+├── .gitignore
+├── README.md
+├── docker-compose.yml
+├── backend/
+│   ├── .dockerignore
+│   ├── Dockerfile
+│   ├── pytest.ini
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py                      # FastAPI app factory
+│   │   ├── api/
+│   │   │   ├── __init__.py
+│   │   │   └── routes.py                # /api/health, /api/analyze, /api/whatsapp/send, /api/report-1930
+│   │   ├── core/
+│   │   │   ├── __init__.py
+│   │   │   └── config.py                # Typed, optional-only Pydantic settings
+│   │   ├── schemas/
+│   │   │   ├── __init__.py
+│   │   │   └── shield.py                # Pydantic v2 request/response contracts
+│   │   └── services/
+│   │       ├── __init__.py
+│   │       ├── scam_engine.py           # Deterministic multilingual classifier & INR extractor
+│   │       ├── relief_builder.py        # Localized verdict, WhatsApp relief & 1930 copy
+│   │       ├── wa_links.py              # Indian mobile normalization & wa.me URL builder
+│   │       ├── whatsapp_optional.py     # Optional WhatsApp Cloud API dispatch + fallback
+│   │       └── llm_optional.py          # Optional Gemini AMBER-to-RED enhancement
+│   └── tests/
+│       ├── __init__.py
+│       ├── test_health.py
+│       ├── test_integrations.py
+│       ├── test_routes.py
+│       └── test_scam_engine.py
+└── frontend/
+    ├── .dockerignore
+    ├── Dockerfile
+    ├── index.html
+    ├── nginx.conf
+    ├── package.json
+    ├── package-lock.json
+    ├── tsconfig.json
+    ├── vite.config.ts
+    ├── public/
+    │   └── favicon.svg
+    └── src/
+        ├── App.tsx
+        ├── index.css                    # Tailwind v4 design tokens & reduced-motion rules
+        ├── main.tsx
+        ├── components/
+        │   ├── AppShell.tsx             # Main orchestrator, live loop, voice commands & layout
+        │   ├── DemoScenariosDrawer.tsx  # 5 mic-less evaluation inputs
+        │   ├── FallbackCards.tsx        # 3 tap-only emergency fallback cards
+        │   ├── FamilyContactDrawer.tsx  # Device-local trusted family contact drawer
+        │   ├── KavachLogo.tsx           # Inline SVG shield logo
+        │   ├── LanguagePill.tsx         # Auto / हिंदी / বাংলা / English segmented pill
+        │   ├── MicStage.tsx             # Describe Call & Speakerphone Live mic interface
+        │   ├── RecentReliefNotes.tsx    # Last 3 saved relief notes (localStorage)
+        │   ├── Report1930Modal.tsx      # 1930 script & evidence checklist modal
+        │   ├── VerdictCard.tsx          # RED / AMBER / GREEN verdict + voice command bar
+        │   └── WhatsAppReliefCard.tsx   # 1-tap wa.me links, copy & optional Cloud push
+        ├── data/
+        │   └── demoScenarios.ts         # 5 test scenario definitions
+        ├── hooks/
+        │   ├── useAudioMeter.ts         # Web Audio API mic level meter
+        │   ├── useFamilyContact.ts      # localStorage persistence for contact & recent notes
+        │   └── useVoice.ts              # Web Speech API STT + Speech Synthesis TTS
+        ├── i18n/
+        │   └── uiStrings.ts             # Localized UI strings (en-IN, hi-IN, bn-IN)
+        ├── services/
+        │   └── api.ts                   # Typed fetch client (/api/* or VITE_API_BASE_URL)
+        └── types/
+            ├── shield.ts                # Mirrors backend Pydantic contracts
+            └── speech.d.ts              # Web Speech API TypeScript declarations
 ```
