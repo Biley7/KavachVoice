@@ -108,16 +108,16 @@ export function WhatsAppReliefCard({
   return (
     <section
       aria-labelledby="wa-relief-title"
-      className="rounded-2xl border border-whatsapp-border bg-whatsapp-surface p-5"
+      className="animate-kavach-enter rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] p-4 sm:p-5"
     >
       <header className="flex items-center gap-3">
-        <MessageCircle aria-hidden="true" className="h-6 w-6 shrink-0 text-whatsapp" />
-        <h3 id="wa-relief-title" className="text-lg font-semibold text-ink">
+        <MessageCircle aria-hidden="true" className="h-6 w-6 shrink-0 text-[#16A34A]" />
+        <h3 id="wa-relief-title" className="text-lg font-semibold text-[#14532D]">
           {relief.title}
         </h3>
       </header>
 
-      <p className="mt-4 text-lg font-semibold leading-relaxed text-ink">
+      <p className="mt-4 border-l-2 border-[#E5951A] bg-white/60 py-2 pl-3 text-base font-semibold leading-relaxed text-[#334155]">
         {relief.reassurance_line}
       </p>
 
@@ -146,7 +146,7 @@ export function WhatsAppReliefCard({
           href={relief.wa_self_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-whatsapp px-4 text-base font-semibold text-white transition-colors hover:bg-whatsapp/90"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-base font-semibold text-white transition-colors hover:bg-[#15803D]"
         >
           <MessageCircle aria-hidden="true" className="h-5 w-5" />
           Send Relief Note to My WhatsApp
@@ -157,7 +157,7 @@ export function WhatsAppReliefCard({
             href={relief.wa_family_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-whatsapp bg-white px-4 text-base font-semibold text-whatsapp transition-colors hover:bg-whatsapp-surface"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#86EFAC] bg-white px-4 text-base font-semibold text-[#15803D] transition-colors hover:bg-[#F0FDF4]"
           >
             <Send aria-hidden="true" className="h-5 w-5" />
             {`Alert ${familyContact.name || "Family"} on WhatsApp`}

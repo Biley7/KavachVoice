@@ -37,27 +37,32 @@ export function DemoScenariosDrawer({
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-2xl border border-hairline bg-white">
+    <section className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-2xs">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex min-h-12 w-full items-center justify-between gap-2 text-left"
       >
-        <span className="flex items-center gap-2 text-base font-semibold text-ink">
-          <FlaskConical aria-hidden="true" className="h-5 w-5 text-ink/60" />
-          Try Demo Scenarios (No Mic Needed)
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink sm:text-base">
+          <FlaskConical aria-hidden="true" className="h-5 w-5 shrink-0 text-ink/60" />
+          <span className="truncate">Try Demo Scenarios (No Mic Needed)</span>
         </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`h-5 w-5 shrink-0 text-ink/60 transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-        />
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+            5 Scenarios
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-5 w-5 text-ink/60 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </span>
       </button>
 
       {open ? (
-        <div className="border-t border-hairline px-4 pb-4 pt-3">
+        <div className="border-t border-hairline pb-1 pt-3">
           <p className="text-base leading-relaxed text-ink/70">
             Each scenario is checked by the real engine, so what you see is the
             actual result.

@@ -58,26 +58,26 @@ export function VerdictCard({
   const { Icon } = theme;
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className={`rounded-2xl ${theme.fill} px-5 py-4 text-white`}>
-        <div className="flex items-center gap-3">
+    <section className="animate-kavach-enter flex flex-col gap-5">
+      <div className={`rounded-2xl ${theme.fill} px-5 py-5 text-white`}>
+        <div className="flex items-start gap-3">
           <Icon className="h-7 w-7 shrink-0" aria-hidden="true" />
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold tracking-wide">{theme.label}</p>
-            <p className="text-xl font-bold leading-tight">
+            <p className="mt-0.5 text-xl font-bold leading-tight">
               {response.scam_label}
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
+                {LANGUAGE_LABELS[response.detected_language] ?? response.detected_language}
+              </span>
+              {response.extracted_amount ? (
+                <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
+                  Amount: {response.extracted_amount}
+                </span>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
-            Language: {LANGUAGE_LABELS[response.detected_language] ?? response.detected_language}
-          </span>
-          {response.extracted_amount ? (
-            <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
-              Amount: {response.extracted_amount}
-            </span>
-          ) : null}
         </div>
       </div>
 
@@ -137,15 +137,15 @@ export function VerdictCard({
           {response.action_steps.map((step, index) => (
             <li
               key={index}
-              className="flex items-start gap-3 rounded-xl border border-hairline bg-white p-4"
+              className="flex items-start gap-3 rounded-xl border border-slate-200/90 bg-white p-4"
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${theme.fill} text-sm font-bold text-white`}
                 aria-hidden="true"
               >
-                {index + 1}
+                {String(index + 1).padStart(2, "0")}
               </span>
-              <span className="text-lg font-medium leading-relaxed text-ink">
+              <span className="text-base font-medium leading-relaxed text-ink sm:text-lg">
                 {step}
               </span>
             </li>

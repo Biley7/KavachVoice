@@ -13,7 +13,7 @@ interface LanguagePillProps {
   disabled?: boolean;
 }
 
-/** Compact segmented control for the spoken language. */
+/** Equal-width segmented control for the spoken language. */
 export function LanguagePill({
   value,
   onChange,
@@ -23,7 +23,7 @@ export function LanguagePill({
     <div
       role="radiogroup"
       aria-label="Spoken language"
-      className="flex flex-wrap items-center gap-1 rounded-full border border-hairline bg-white p-1"
+      className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-slate-200/80 bg-slate-200/65 p-1"
     >
       {OPTIONS.map((option) => {
         const selected = option.value === value;
@@ -35,8 +35,10 @@ export function LanguagePill({
             aria-checked={selected}
             disabled={disabled}
             onClick={() => onChange(option.value)}
-            className={`min-h-12 rounded-full px-4 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              selected ? "bg-ink text-white" : "text-ink/70 hover:bg-canvas"
+            className={`min-h-11 min-w-0 rounded-xl px-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 ${
+              selected
+                ? "bg-[#0D253F] font-semibold text-white shadow-xs"
+                : "text-slate-700 hover:bg-white/70 hover:text-slate-950"
             }`}
           >
             {option.label}

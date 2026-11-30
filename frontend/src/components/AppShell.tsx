@@ -5,7 +5,6 @@ import {
   PhoneCall,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   Users,
   Volume2,
   VolumeX,
@@ -14,6 +13,7 @@ import {
 import { DemoScenariosDrawer } from "./DemoScenariosDrawer";
 import { FallbackCards } from "./FallbackCards";
 import { FamilyContactDrawer } from "./FamilyContactDrawer";
+import { KavachLogo } from "./KavachLogo";
 import { LanguagePill } from "./LanguagePill";
 import { MAX_TRANSCRIPT_LENGTH, MicStage, type VoiceStage } from "./MicStage";
 import { RecentReliefNotes } from "./RecentReliefNotes";
@@ -50,6 +50,14 @@ const FALLBACK_LABELS: Record<FallbackCardType, string> = {
   payment_link: "Payment / link / bill",
   otp_kyc: "OTP / KYC / bank",
 };
+
+const OFFLINE_PROTECTIONS = [
+  "Digital Arrest / CBI",
+  "Electricity ₹10 Link",
+  "UPI / QR Trap",
+  "KYC / SIM Block",
+  "OTP / Screen-Share",
+] as const;
 
 /** Minimum meaningful words before a live transcript is worth checking. */
 const LIVE_MIN_WORDS = 4;
@@ -770,45 +778,49 @@ export function AppShell() {
         : "Reconnecting";
   const healthDot =
     connection.kind === "online"
-      ? "bg-safe"
+      ? "bg-teal"
       : connection.kind === "loading"
-        ? "bg-ink/30"
+        ? "bg-slate-400"
         : "bg-warning";
 
-  const footerText =
+  const offlineShieldStatus =
     connection.kind === "online"
-      ? `Offline Shield: ${
-          connection.health.offline_shield_ready ? "Ready" : "Not ready"
-        } | AI Deep Check: ${connection.health.llm_deep_check} | WhatsApp Push: ${
-          connection.health.whatsapp_auto_push
-        }`
-      : "Service status unavailable";
+      ? connection.health.offline_shield_ready
+        ? "Ready"
+        : "Not ready"
+      : connection.kind === "loading"
+        ? "Checking"
+        : "Unavailable";
+  const llmStatus =
+    connection.kind === "online" ? connection.health.llm_deep_check : "unavailable";
+  const whatsappStatus =
+    connection.kind === "online"
+      ? connection.health.whatsapp_auto_push
+      : "unavailable";
 
   const showReportAction =
     response !== null && (response.risk_level === "RED" || response.risk_level === "AMBER");
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-6 sm:py-8">
-        <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-hairline bg-white text-ink">
-              <ShieldCheck aria-hidden="true" className="h-6 w-6" />
-            </span>
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-ink">
+    <div className="min-h-screen bg-[#F3F2EE]">
+      <div className="mx-auto flex min-h-screen w-full max-w-[448px] flex-col justify-between overflow-hidden bg-[#FAFAF9] px-5 py-6 sm:my-6 sm:min-h-0 sm:rounded-[28px] sm:border sm:border-slate-200/90 sm:px-6 sm:shadow-[0_18px_48px_-18px_rgba(13,37,63,0.12)]">
+        <header className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <KavachLogo className="h-11 w-11 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="text-[17px] font-bold leading-tight tracking-tight text-[#0D253F]">
                 KavachVoice
               </h1>
-              <p className="flex items-center gap-2 text-sm text-ink/60">
+              <p className="flex items-center gap-1.5 text-xs text-slate-600">
                 <span
                   aria-hidden="true"
-                  className={`inline-block h-2 w-2 rounded-full ${healthDot}`}
+                  className={`inline-block h-2 w-2 shrink-0 rounded-full ${healthDot}`}
                 />
                 {healthLabel}
               </p>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setFamilyDrawerOpen(true)}
@@ -817,17 +829,17 @@ export function AppShell() {
                   ? `Trusted family: ${family.familyContact.name}. Tap to edit.`
                   : "Add a trusted family contact"
               }
-              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-hairline bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-canvas"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50"
             >
               {family.familyContact ? (
                 <Check aria-hidden="true" className="h-4 w-4 text-safe" />
               ) : (
                 <Users aria-hidden="true" className="h-4 w-4" />
               )}
-              <span className="max-w-[7rem] truncate">
+              <span className="max-w-[72px] truncate">
                 {family.familyContact
-                  ? `Family: ${family.familyContact.name}`
-                  : "Add Family"}
+                  ? family.familyContact.name
+                  : "Family"}
               </span>
             </button>
             <button
@@ -835,19 +847,19 @@ export function AppShell() {
               onClick={handleToggleSound}
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute spoken guidance" : "Turn on spoken guidance"}
-              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-hairline bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-canvas"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50"
             >
               {soundEnabled ? (
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               ) : (
                 <VolumeX className="h-5 w-5" aria-hidden="true" />
               )}
-              {soundEnabled ? "Sound On" : "Muted"}
+              Sound
             </button>
           </div>
         </header>
 
-        <main className="mt-6 flex flex-1 flex-col gap-6">
+        <main className="mt-6 flex flex-1 flex-col gap-5">
           <p className="sr-only" role="status" aria-live="polite">
             {liveMessage}
           </p>
@@ -949,6 +961,28 @@ export function AppShell() {
             />
           )}
 
+          {stage === "idle" ? (
+            <section
+              aria-label="Active offline protections"
+              className="rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Active Offline Shields • Zero Keys Needed
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {OFFLINE_PROTECTIONS.map((protection) => (
+                  <li
+                    key={protection}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700"
+                  >
+                    <Check aria-hidden="true" className="h-3 w-3 shrink-0 text-teal" />
+                    {protection}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {showFallbackCards ? (
             <FallbackCards
               busy={stage === "analyzing"}
@@ -971,8 +1005,17 @@ export function AppShell() {
           ) : null}
         </main>
 
-        <footer className="mt-8 flex items-center justify-between gap-3 border-t border-hairline pt-4">
-          <p className="text-xs text-ink/50">{footerText}</p>
+        <footer className="-mx-5 mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-200/80 bg-slate-50/80 px-4 py-3 text-[11px] text-slate-500 sm:-mx-6">
+          <span className="whitespace-nowrap">
+            <span className="mr-1 text-teal" aria-hidden="true">●</span>
+            Offline Shield: {offlineShieldStatus}
+          </span>
+          <span className="whitespace-nowrap">
+            AI Deep Check: {llmStatus}
+          </span>
+          <span className="whitespace-nowrap">
+            WhatsApp Push: {whatsappStatus}
+          </span>
           {connection.kind === "offline" ? (
             <button
               type="button"

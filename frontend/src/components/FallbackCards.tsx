@@ -42,7 +42,7 @@ export function FallbackCards({ busy, onSelect }: FallbackCardsProps) {
   return (
     <section
       aria-labelledby="fallback-heading"
-      className="rounded-2xl border border-hairline bg-white p-5"
+      className="animate-kavach-enter rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs"
     >
       <h2 id="fallback-heading" className="text-lg font-semibold text-ink">
         Having trouble with voice? Tap what they are asking for:

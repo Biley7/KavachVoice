@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* KavachVoice design tokens — Phase 0 foundation.
-   Clean, minimalist, accessible. No gradients, glows, or glassmorphism. */
+/* KavachVoice design tokens — calm, accessible, and low-distraction. */
 @theme {
   --color-canvas: #fafaf9;
-  --color-ink: #0f172a;
+  --color-ink: #0d253f;
   --color-hairline: #e2e8f0;
+  --color-teal: #0e8a7d;
 
   --color-danger: #dc2626;
   --color-warning: #d97706;
@@ -35,8 +35,57 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  button,
+  a,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+  }
+}
+
+@keyframes kavach-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes kavach-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  .animate-kavach-breathe {
+    animation: kavach-breathe 2.8s ease-in-out infinite;
+  }
+
+  .animate-kavach-enter {
+    animation: kavach-enter 180ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
