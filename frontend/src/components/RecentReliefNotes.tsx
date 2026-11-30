@@ -10,12 +10,13 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, History, MessageCircle, Trash2 } from "lucide-react";
 
 import type { RecentRelief } from "../hooks/useFamilyContact";
+import type { UiStrings } from "../i18n/uiStrings";
 import type { RiskLevel } from "../types/shield";
 
-const RISK_META: Record<RiskLevel, { label: string; className: string }> = {
-  RED: { label: "SCAM ALERT", className: "bg-danger text-white" },
-  AMBER: { label: "PAUSE & VERIFY", className: "bg-warning text-white" },
-  GREEN: { label: "LIKELY SAFE", className: "bg-safe text-white" },
+const RISK_CLASS: Record<RiskLevel, string> = {
+  RED: "bg-danger text-white",
+  AMBER: "bg-warning text-white",
+  GREEN: "bg-safe text-white",
 };
 
 function formatTimestamp(value: number): string {
@@ -27,11 +28,13 @@ function formatTimestamp(value: number): string {
 }
 
 interface RecentReliefNotesProps {
+  strings: UiStrings;
   recentReliefs: RecentRelief[];
   onClear: () => void;
 }
 
 export function RecentReliefNotes({
+  strings,
   recentReliefs,
   onClear,
 }: RecentReliefNotesProps) {
@@ -81,7 +84,7 @@ export function RecentReliefNotes({
       >
         <span className="flex items-center gap-2 text-base font-semibold text-ink">
           <History aria-hidden="true" className="h-5 w-5 text-ink/60" />
-          {`Recent Safety & Relief Notes (${recentReliefs.length})`}
+          {strings.recentTitle(recentReliefs.length)}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -94,12 +97,11 @@ export function RecentReliefNotes({
       {open ? (
         <div className="border-t border-hairline px-4 pb-4 pt-3">
           <p className="text-sm leading-relaxed text-ink/60">
-            Saved on this device. These are previously generated notes, not new
-            checks.
+            {strings.recentIntro}
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {recentReliefs.map((entry) => {
-              const meta = RISK_META[entry.riskLevel];
+              const riskClass = RISK_CLASS[entry.riskLevel];
               const isExpanded = expandedId === entry.id;
               return (
                 <li
@@ -108,9 +110,9 @@ export function RecentReliefNotes({
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide ${meta.className}`}
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wide ${riskClass}`}
                     >
-                      {meta.label}
+                      {strings.riskLabels[entry.riskLevel]}
                     </span>
                     <span className="text-base font-semibold text-ink">
                       {entry.scamLabel}
@@ -138,7 +140,7 @@ export function RecentReliefNotes({
                           isExpanded ? "rotate-180" : ""
                         }`}
                       />
-                      {isExpanded ? "Hide note" : "View saved note"}
+                      {isExpanded ? strings.recentHide : strings.recentView}
                     </button>
                     <button
                       type="button"
@@ -150,7 +152,7 @@ export function RecentReliefNotes({
                       ) : (
                         <Copy aria-hidden="true" className="h-4 w-4" />
                       )}
-                      {copiedId === entry.id ? "Copied" : "Copy"}
+                      {copiedId === entry.id ? strings.recentCopied : strings.recentCopy}
                     </button>
                     {entry.waSelfUrl ? (
                       <a
@@ -160,7 +162,7 @@ export function RecentReliefNotes({
                         className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-whatsapp bg-white px-3 text-base font-medium text-whatsapp transition-colors hover:bg-whatsapp-surface"
                       >
                         <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                        Open in WhatsApp
+                        {strings.recentOpenWhatsApp}
                       </a>
                     ) : null}
                   </div>
@@ -180,7 +182,7 @@ export function RecentReliefNotes({
             className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-lg border border-hairline px-3 text-base font-medium text-ink/70 transition-colors hover:bg-canvas"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
-            Clear recent notes
+            {strings.recentClear}
           </button>
         </div>
       ) : null}

@@ -18,7 +18,8 @@ import {
 
 import { sendWhatsAppRelief } from "../services/api";
 import type { FamilyContact } from "../hooks/useFamilyContact";
-import type { AnalyzeResponse } from "../types/shield";
+import type { UiStrings } from "../i18n/uiStrings";
+import type { AnalyzeResponse, RiskLevel } from "../types/shield";
 
 type PushState =
   | { kind: "idle" }
@@ -30,10 +31,18 @@ type PushState =
 type CopyState = "idle" | "copied" | "failed";
 
 interface WhatsAppReliefCardProps {
+  strings: UiStrings;
   response: AnalyzeResponse;
   familyContact: FamilyContact | null;
   onRequestFamilyContact: () => void;
 }
+
+/** Risk-aware left accent for the reassurance line. */
+const ACCENT_BORDER: Record<RiskLevel, string> = {
+  RED: "border-l-red-500",
+  AMBER: "border-l-amber-500",
+  GREEN: "border-l-emerald-600",
+};
 
 function describeError(error: unknown): string {
   if (error instanceof Error && error.message) {
@@ -43,11 +52,13 @@ function describeError(error: unknown): string {
 }
 
 export function WhatsAppReliefCard({
+  strings,
   response,
   familyContact,
   onRequestFamilyContact,
 }: WhatsAppReliefCardProps) {
   const relief = response.whatsapp_relief;
+  const risk = response.risk_level;
   const [pushState, setPushState] = useState<PushState>({ kind: "idle" });
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,7 +114,8 @@ export function WhatsAppReliefCard({
     }
   }, [familyContact, pushState.kind, relief.formatted_message]);
 
-  const sendLabel = pushState.kind === "sending" ? "Sending…" : "Auto-Push via WhatsApp Cloud";
+  const sendLabel =
+    pushState.kind === "sending" ? strings.reliefSending : strings.reliefCloudPush;
 
   return (
     <section
@@ -117,24 +129,30 @@ export function WhatsAppReliefCard({
         </h3>
       </header>
 
-      <p className="mt-4 border-l-2 border-[#E5951A] bg-white/60 py-2 pl-3 text-base font-semibold leading-relaxed text-[#334155]">
+      <p
+        className={`mt-4 border-l-2 ${ACCENT_BORDER[risk]} bg-white/60 py-2 pl-3 text-base font-semibold leading-relaxed text-[#334155]`}
+      >
         {relief.reassurance_line}
       </p>
 
       <dl className="mt-4 flex flex-col gap-3">
         <div>
-          <dt className="text-sm font-medium text-ink/60">Type of scam</dt>
+          <dt className="text-sm font-medium text-ink/60">
+            {strings.reliefTypeLabel[risk]}
+          </dt>
           <dd className="text-base leading-relaxed text-ink">{relief.scam_type}</dd>
         </div>
         <div>
-          <dt className="text-sm font-medium text-ink/60">Why it is fake</dt>
+          <dt className="text-sm font-medium text-ink/60">
+            {strings.reliefReasonLabel[risk]}
+          </dt>
           <dd className="text-base leading-relaxed text-ink">{relief.why_fake}</dd>
         </div>
       </dl>
 
       <details className="mt-4 rounded-xl border border-whatsapp-border bg-white p-4">
         <summary className="cursor-pointer text-base font-medium text-ink">
-          View full WhatsApp text
+          {strings.reliefViewFull}
         </summary>
         <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink/80">
           {relief.formatted_message}
@@ -149,7 +167,7 @@ export function WhatsAppReliefCard({
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-base font-semibold text-white transition-colors hover:bg-[#15803D]"
         >
           <MessageCircle aria-hidden="true" className="h-5 w-5" />
-          Send Relief Note to My WhatsApp
+          {strings.reliefSendToMy}
         </a>
 
         {familyContact ? (
@@ -160,7 +178,7 @@ export function WhatsAppReliefCard({
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#86EFAC] bg-white px-4 text-base font-semibold text-[#15803D] transition-colors hover:bg-[#F0FDF4]"
           >
             <Send aria-hidden="true" className="h-5 w-5" />
-            {`Alert ${familyContact.name || "Family"} on WhatsApp`}
+            {strings.reliefAlertName(familyContact.name || strings.family)}
           </a>
         ) : (
           <button
@@ -168,31 +186,31 @@ export function WhatsAppReliefCard({
             onClick={onRequestFamilyContact}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:bg-canvas"
           >
-            Add family number for 1-tap alert
+            {strings.reliefAddFamily}
           </button>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-row items-stretch gap-2">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
+            className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-white px-2 text-xs font-medium text-ink transition-colors hover:bg-canvas sm:text-sm"
           >
             {copyState === "copied" ? (
-              <Check aria-hidden="true" className="h-5 w-5 text-safe" />
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-safe" />
             ) : (
-              <Copy aria-hidden="true" className="h-5 w-5" />
+              <Copy aria-hidden="true" className="h-4 w-4 shrink-0" />
             )}
-            {copyState === "copied" ? "Copied" : "Copy Relief Note"}
+            {copyState === "copied" ? strings.reliefCopied : strings.reliefCopyNote}
           </button>
 
           <button
             type="button"
             onClick={handleAutoPush}
             disabled={pushState.kind === "sending"}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-white px-2 text-xs font-medium text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           >
-            <Send aria-hidden="true" className="h-5 w-5" />
+            <Send aria-hidden="true" className="h-4 w-4 shrink-0" />
             {sendLabel}
           </button>
         </div>
@@ -200,32 +218,31 @@ export function WhatsAppReliefCard({
         {copyState === "failed" ? (
           <p className="flex items-start gap-2 text-base text-danger" role="status">
             <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-            Could not copy automatically. Press and hold the text above to copy it.
+            {strings.reliefCopyFailed}
           </p>
         ) : null}
 
         {pushState.kind === "keyNotSet" ? (
           <p className="text-base leading-relaxed text-ink/70" role="status">
-            WhatsApp Cloud API key not set — use the 1-tap WhatsApp buttons above.
+            {strings.reliefKeyNotSet}
           </p>
         ) : null}
 
         {pushState.kind === "sent" ? (
           <p className="text-base font-medium text-safe" role="status">
-            Sent automatically via WhatsApp Cloud.
+            {strings.reliefSentAuto}
           </p>
         ) : null}
 
         {pushState.kind === "error" ? (
           <p className="text-base leading-relaxed text-danger" role="status">
-            Automatic WhatsApp sending is unavailable right now. You can still
-            open WhatsApp with the prepared message.
+            {strings.reliefPushError}
           </p>
         ) : null}
 
         <p className="flex items-center gap-1 text-sm text-ink/50">
           <ExternalLink aria-hidden="true" className="h-4 w-4" />
-          Opens WhatsApp with the message ready for you to review and send.
+          {strings.reliefOpensNote}
         </p>
       </div>
     </section>

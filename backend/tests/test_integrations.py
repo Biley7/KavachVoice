@@ -121,6 +121,14 @@ def test_gemini_zero_key_makes_no_network_call(
     assert calls == []
 
 
+def test_gemini_model_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    assert Settings().gemini_model == "gemini-3.5-flash-lite"
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-custom-test")
+    assert Settings().gemini_model == "gemini-custom-test"
+
+
 # ---------------------------------------------------------------------------
 # 16. Gemini — configured
 # ---------------------------------------------------------------------------
@@ -146,7 +154,7 @@ def test_gemini_configured_strengthens_amber_to_red(
 
     def handler(url: str, **kwargs: Any) -> _FakeResponse:
         assert kwargs["params"]["key"] == "test-gemini-key"
-        assert "gemini-2.0-flash" in url
+        assert "gemini-3.5-flash-lite" in url
         return _FakeResponse(
             200,
             {"candidates": [{"content": {"parts": [{"text": decision}]}}]},

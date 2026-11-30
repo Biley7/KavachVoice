@@ -272,6 +272,7 @@ cp .env.example .env
 | Variable | Required | Effect when unset |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | No | `llm_deep_check` reports `key not set`; the built-in offline shield is used alone. |
+| `GEMINI_MODEL` | No | Defaults to `gemini-3.5-flash-lite`; only used when `GEMINI_API_KEY` is set. |
 | `WHATSAPP_API_TOKEN` | No | `whatsapp_auto_push` reports `key not set`; 1-tap `wa.me` links are used. |
 | `WHATSAPP_PHONE_ID` | No | `whatsapp_auto_push` reports `key not set` (both WhatsApp vars are required together). |
 | `VITE_API_BASE_URL` | No | Blank keeps same-origin `/api` requests through Nginx (Docker). Set it only for split cloud hosting. |

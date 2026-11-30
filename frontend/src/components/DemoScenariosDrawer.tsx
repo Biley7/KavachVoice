@@ -10,13 +10,7 @@ import { useState } from "react";
 import { ChevronDown, FlaskConical } from "lucide-react";
 
 import { DEMO_SCENARIOS, type DemoScenario } from "../data/demoScenarios";
-
-const LANGUAGE_LABELS: Record<string, string> = {
-  auto: "Auto detect",
-  "en-IN": "English",
-  "hi-IN": "हिंदी",
-  "bn-IN": "বাংলা",
-};
+import type { UiStrings } from "../i18n/uiStrings";
 
 function preview(transcript: string): string {
   const single = transcript.replace(/\s+/g, " ").trim();
@@ -24,12 +18,14 @@ function preview(transcript: string): string {
 }
 
 interface DemoScenariosDrawerProps {
+  strings: UiStrings;
   busy: boolean;
   disabled: boolean;
   onSelect: (scenario: DemoScenario) => void;
 }
 
 export function DemoScenariosDrawer({
+  strings,
   busy,
   disabled,
   onSelect,
@@ -46,11 +42,11 @@ export function DemoScenariosDrawer({
       >
         <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink sm:text-base">
           <FlaskConical aria-hidden="true" className="h-5 w-5 shrink-0 text-ink/60" />
-          <span className="truncate">Try Demo Scenarios (No Mic Needed)</span>
+          <span className="truncate">{strings.demoTitle}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-            5 Scenarios
+            {strings.demoBadge}
           </span>
           <ChevronDown
             aria-hidden="true"
@@ -64,8 +60,7 @@ export function DemoScenariosDrawer({
       {open ? (
         <div className="border-t border-hairline pb-1 pt-3">
           <p className="text-base leading-relaxed text-ink/70">
-            Each scenario is checked by the real engine, so what you see is the
-            actual result.
+            {strings.demoIntro}
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {DEMO_SCENARIOS.map((scenario) => (
@@ -81,7 +76,7 @@ export function DemoScenariosDrawer({
                       {scenario.label}
                     </span>
                     <span className="rounded-full border border-hairline bg-white px-2 py-0.5 text-sm text-ink/60">
-                      {LANGUAGE_LABELS[scenario.language] ?? scenario.language}
+                      {strings.languageNames[scenario.language] ?? scenario.language}
                     </span>
                   </span>
                   <span className="text-base leading-relaxed text-ink/70">

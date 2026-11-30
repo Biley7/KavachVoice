@@ -40,6 +40,50 @@ _FAMILY_INTRO: dict[str, str] = {
     "bn-IN": "নমস্কার {name}, এটি KavachVoice-এর একটি নিরাপত্তা বার্তা।",
 }
 
+# Which localized label introduces the relief rationale for each risk level.
+_REASON_LABEL_KEY: dict[str, str] = {
+    "RED": "why_risky",
+    "AMBER": "why_paused",
+    "GREEN": "safety_summary",
+}
+
+# Safety net: the "why" line must NEVER be empty for any risk level/language.
+_RISK_WHY_FALLBACK: dict[str, dict[str, str]] = {
+    "RED": {
+        "en-IN": (
+            "This matches a known scam pattern. Genuine organisations never ask "
+            "for money or OTPs this way."
+        ),
+        "hi-IN": (
+            "यह किसी जाने-पहचाने घोटाले के पैटर्न से मेल खाता है। असली संस्थाएँ इस तरह "
+            "पैसे या ओटीपी नहीं माँगतीं।"
+        ),
+        "bn-IN": (
+            "এটি পরিচিত প্রতারণার ধরনের সঙ্গে মেলে। আসল প্রতিষ্ঠান কখনো এভাবে টাকা বা "
+            "ওটিপি চায় না।"
+        ),
+    },
+    "AMBER": {
+        "en-IN": "This could not be confirmed yet. Pause and verify before you act.",
+        "hi-IN": "इसकी अभी पुष्टि नहीं हो सकी। कोई कदम उठाने से पहले रुककर जाँचें।",
+        "bn-IN": "এটি এখনো নিশ্চিত করা যায়নি। কিছু করার আগে থেমে যাচাই করুন।",
+    },
+    "GREEN": {
+        "en-IN": (
+            "No scam indicators were detected in what you described. Genuine "
+            "services never ask for an OTP or UPI PIN, so stay alert anyway."
+        ),
+        "hi-IN": (
+            "आपने जो बताया उसमें घोटाले का कोई संकेत नहीं मिला। असली सेवाएँ कभी ओटीपी "
+            "या यूपीआई पिन नहीं माँगतीं, फिर भी सतर्क रहें।"
+        ),
+        "bn-IN": (
+            "আপনি যা বলেছেন তাতে প্রতারণার কোনো সংকেত পাওয়া যায়নি। আসল পরিষেবা কখনো "
+            "ওটিপি বা ইউপিআই পিন চায় না, তবুও সতর্ক থাকুন।"
+        ),
+    },
+}
+
 _CONTENT: dict[str, dict] = {
     "en-IN": {
         "title": "KavachVoice — Safety & Relief Note",
@@ -49,7 +93,9 @@ _CONTENT: dict[str, dict] = {
         ),
         "labels": {
             "what_happened": "What happened",
-            "why_risky": "Why this is risky",
+            "why_risky": "Why this is fake",
+            "why_paused": "Why we paused",
+            "safety_summary": "Safety summary",
             "next_steps": "Your next steps",
             "helpline": (
                 "If money was involved, call the National Cyber Crime Helpline "
@@ -196,7 +242,10 @@ _CONTENT: dict[str, dict] = {
                 "clarify": (
                     "Are they asking you to send money, click a link, or share an OTP?"
                 ),
-                "why_fake": "",
+                "why_fake": (
+                    "The audio was unclear and incomplete, so this could not be "
+                    "confirmed. Pause and verify before you act."
+                ),
             },
             "suspicious_pressure": {
                 "scam_label": "Suspicious Pressure",
@@ -217,11 +266,14 @@ _CONTENT: dict[str, dict] = {
                     "Are they pressuring you to send money, click a link, or share an "
                     "OTP?"
                 ),
-                "why_fake": "",
+                "why_fake": (
+                    "The call used urgency or pressure. Real, legitimate callers never "
+                    "rush you into paying or sharing details."
+                ),
             },
             "likely_safe": {
-                "scam_label": "Likely Safe",
-                "headline": "No clear scam indicators were detected.",
+                "scam_label": "No Scam Detected",
+                "headline": "This looks safe, stay alert.",
                 "explanation": (
                     "No clear scam indicators were detected in what you described. "
                     "Still, never share an OTP or UPI PIN with anyone."
@@ -235,7 +287,10 @@ _CONTENT: dict[str, dict] = {
                     "UPI PIN with anyone."
                 ),
                 "clarify": "",
-                "why_fake": "",
+                "why_fake": (
+                    "No scam indicators were detected in what you described. Genuine "
+                    "services never ask for an OTP or UPI PIN, so stay alert anyway."
+                ),
             },
         },
         "report": {
@@ -264,7 +319,9 @@ _CONTENT: dict[str, dict] = {
         ),
         "labels": {
             "what_happened": "क्या हुआ",
-            "why_risky": "यह खतरनाक क्यों है",
+            "why_risky": "यह नकली क्यों है",
+            "why_paused": "हमने क्यों रोका",
+            "safety_summary": "सुरक्षा सारांश",
             "next_steps": "आपके अगले कदम",
             "helpline": (
                 "अगर पैसा गया है, तो राष्ट्रीय साइबर अपराध हेल्पलाइन 1930 पर कॉल करें "
@@ -407,7 +464,10 @@ _CONTENT: dict[str, dict] = {
                 "clarify": (
                     "क्या वे पैसे भेजने, लिंक खोलने या ओटीपी बताने को कह रहे हैं?"
                 ),
-                "why_fake": "",
+                "why_fake": (
+                    "ऑडियो अस्पष्ट और अधूरा था, इसलिए इसकी पुष्टि नहीं हो सकी। कोई "
+                    "कदम उठाने से पहले रुककर जाँचें।"
+                ),
             },
             "suspicious_pressure": {
                 "scam_label": "संदिग्ध दबाव",
@@ -426,11 +486,14 @@ _CONTENT: dict[str, dict] = {
                     "क्या वे पैसे भेजने, लिंक खोलने या ओटीपी बताने के लिए दबाव डाल रहे "
                     "हैं?"
                 ),
-                "why_fake": "",
+                "why_fake": (
+                    "कॉल में जल्दबाजी या दबाव था। असली और वैध कॉल करने वाले कभी जल्दी "
+                    "पैसे या जानकारी नहीं माँगते।"
+                ),
             },
             "likely_safe": {
-                "scam_label": "संभवतः सुरक्षित",
-                "headline": "कोई स्पष्ट घोटाला संकेत नहीं मिला।",
+                "scam_label": "कोई धोखाधड़ी नहीं मिली",
+                "headline": "यह सुरक्षित लगता है, फिर भी सतर्क रहें।",
                 "explanation": (
                     "आपने जो बताया उसमें कोई स्पष्ट घोटाला संकेत नहीं मिला। फिर भी ओटीपी "
                     "या यूपीआई पिन किसी को न बताएँ।"
@@ -444,7 +507,10 @@ _CONTENT: dict[str, dict] = {
                     "बताएँ।"
                 ),
                 "clarify": "",
-                "why_fake": "",
+                "why_fake": (
+                    "आपने जो बताया उसमें घोटाले का कोई संकेत नहीं मिला। असली सेवाएँ कभी "
+                    "ओटीपी या यूपीआई पिन नहीं माँगतीं, फिर भी सतर्क रहें।"
+                ),
             },
         },
         "report": {
@@ -471,7 +537,9 @@ _CONTENT: dict[str, dict] = {
         ),
         "labels": {
             "what_happened": "কী হয়েছে",
-            "why_risky": "এটি ঝুঁকিপূর্ণ কেন",
+            "why_risky": "এটি ভুয়া কেন",
+            "why_paused": "আমরা কেন থামলাম",
+            "safety_summary": "নিরাপত্তা সারসংক্ষেপ",
             "next_steps": "আপনার পরবর্তী পদক্ষেপ",
             "helpline": (
                 "টাকা গিয়ে থাকলে জাতীয় সাইবার অপরাধ হেল্পলাইন 1930-এ ফোন করুন বা "
@@ -608,7 +676,10 @@ _CONTENT: dict[str, dict] = {
                     "তা বলুন।"
                 ),
                 "clarify": "তারা কি টাকা পাঠাতে, লিঙ্ক খুলতে বা ওটিপি দিতে বলছে?",
-                "why_fake": "",
+                "why_fake": (
+                    "অডিও অস্পষ্ট ও অসম্পূর্ণ ছিল, তাই এটি নিশ্চিত করা যায়নি। কিছু "
+                    "করার আগে থেমে যাচাই করুন।"
+                ),
             },
             "suspicious_pressure": {
                 "scam_label": "সন্দেহজনক চাপ",
@@ -626,11 +697,14 @@ _CONTENT: dict[str, dict] = {
                 "clarify": (
                     "তারা কি টাকা পাঠাতে, লিঙ্ক খুলতে বা ওটিপি দিতে চাপ দিচ্ছে?"
                 ),
-                "why_fake": "",
+                "why_fake": (
+                    "কলে তাড়াহুড়ো বা চাপ ছিল। আসল ও বৈধ কলকারী কখনো তাড়াহুড়ো করে "
+                    "টাকা বা তথ্য চান না।"
+                ),
             },
             "likely_safe": {
-                "scam_label": "সম্ভবত নিরাপদ",
-                "headline": "কোনো স্পষ্ট প্রতারণার সংকেত পাওয়া যায়নি।",
+                "scam_label": "কোনো প্রতারণা পাওয়া যায়নি",
+                "headline": "এটি নিরাপদ মনে হচ্ছে, তবুও সতর্ক থাকুন।",
                 "explanation": (
                     "আপনি যা বলেছেন তাতে কোনো স্পষ্ট প্রতারণার সংকেত পাওয়া যায়নি। "
                     "তবুও ওটিপি বা ইউপিআই পিন কাউকে দেবেন না।"
@@ -644,7 +718,10 @@ _CONTENT: dict[str, dict] = {
                     "দেবেন না।"
                 ),
                 "clarify": "",
-                "why_fake": "",
+                "why_fake": (
+                    "আপনি যা বলেছেন তাতে প্রতারণার কোনো সংকেত পাওয়া যায়নি। আসল পরিষেবা "
+                    "কখনো ওটিপি বা ইউপিআই পিন চায় না, তবুও সতর্ক থাকুন।"
+                ),
             },
         },
         "report": {
@@ -724,9 +801,16 @@ def build_whatsapp_relief(
     pack = _lang_pack(lang)
     labels = pack["labels"]
     entry = _category_pack(lang, scam_category) or {}
-    why_fake = entry.get("why_fake", "")
+    why_fake = (entry.get("why_fake") or "").strip()
+    if not why_fake:
+        # Guarantee a non-empty rationale for every risk level and language.
+        fallback_pack = _RISK_WHY_FALLBACK.get(risk_level, _RISK_WHY_FALLBACK["GREEN"])
+        why_fake = fallback_pack.get(lang, fallback_pack["en-IN"])
     title = pack["title"]
     reassurance = pack["reassurance"]
+    reason_label = labels.get(
+        _REASON_LABEL_KEY.get(risk_level, "why_risky"), labels["why_risky"]
+    )
 
     lines = [
         f"🛡️ {title}",
@@ -734,9 +818,8 @@ def build_whatsapp_relief(
         reassurance,
         "",
         f"{labels['what_happened']}: {scam_label}",
+        f"{reason_label}: {why_fake}",
     ]
-    if why_fake:
-        lines.append(f"{labels['why_risky']}: {why_fake}")
     if explanation:
         lines.append(explanation)
     lines.append("")

@@ -13,10 +13,10 @@ import type {
   FamilyContact,
   SaveContactResult,
 } from "../hooks/useFamilyContact";
-
-const PRIVACY_COPY = "Saved only on this device. Never uploaded to any server.";
+import type { UiStrings } from "../i18n/uiStrings";
 
 interface FamilyContactDrawerProps {
+  strings: UiStrings;
   open: boolean;
   onClose: () => void;
   familyContact: FamilyContact | null;
@@ -25,6 +25,7 @@ interface FamilyContactDrawerProps {
 }
 
 export function FamilyContactDrawer({
+  strings,
   open,
   onClose,
   familyContact,
@@ -96,17 +97,16 @@ export function FamilyContactDrawer({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="family-drawer-title" className="text-xl font-semibold text-ink">
-              Trusted Family
+              {strings.familyTitle}
             </h2>
             <p className="mt-1 text-base leading-relaxed text-ink/70">
-              Add one trusted person so you can forward a relief note with a
-              single tap.
+              {strings.familySubtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close trusted family panel"
+            aria-label={strings.familyTitle}
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-hairline text-ink transition-colors hover:bg-canvas"
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -116,39 +116,39 @@ export function FamilyContactDrawer({
         {familyContact ? (
           <p className="mt-4 flex items-center gap-2 rounded-lg border border-safe/30 bg-safe/5 px-3 py-2 text-base font-medium text-safe">
             <Check aria-hidden="true" className="h-5 w-5 shrink-0" />
-            {`Saved: ${familyContact.name} · ${familyContact.phone}`}
+            {`${strings.familySavedPrefix} ${familyContact.name} · ${familyContact.phone}`}
           </p>
         ) : null}
 
         <form className="mt-5 flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col gap-2">
-            <span className="text-base font-medium text-ink">Name</span>
+            <span className="text-base font-medium text-ink">{strings.familyNameLabel}</span>
             <input
               ref={nameInputRef}
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Son, Daughter, Rohan…"
-              autoComplete="name"
+              placeholder={strings.familyNamePlaceholder}
+              autoComplete="off"
               className="min-h-12 rounded-lg border border-hairline bg-white px-3 text-base text-ink"
             />
           </label>
 
           <label className="flex flex-col gap-2">
             <span className="text-base font-medium text-ink">
-              WhatsApp Mobile Number
+              {strings.familyPhoneLabel}
             </span>
             <input
               type="tel"
               inputMode="numeric"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="9876543210"
-              autoComplete="tel"
+              placeholder={strings.familyPhonePlaceholder}
+              autoComplete="off"
               className="min-h-12 rounded-lg border border-hairline bg-white px-3 text-base text-ink"
             />
             <span className="text-sm text-ink/60">
-              A valid 10-digit Indian mobile number. You can include +91.
+              {strings.familyPhoneHint}
             </span>
           </label>
 
@@ -164,7 +164,7 @@ export function FamilyContactDrawer({
               type="submit"
               className="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-ink px-4 text-base font-semibold text-white transition-colors hover:bg-ink/90"
             >
-              {familyContact ? "Update contact" : "Save contact"}
+              {familyContact ? strings.familyUpdate : strings.familySave}
             </button>
             {familyContact ? (
               <button
@@ -172,7 +172,7 @@ export function FamilyContactDrawer({
                 onClick={handleClear}
                 className="inline-flex min-h-12 items-center justify-center rounded-lg border border-hairline px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
               >
-                Clear contact
+                {strings.familyClear}
               </button>
             ) : null}
           </div>
@@ -180,7 +180,7 @@ export function FamilyContactDrawer({
 
         <p className="mt-4 flex items-start gap-2 text-sm text-ink/60">
           <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-          {PRIVACY_COPY}
+          {strings.familyPrivacy}
         </p>
       </div>
     </div>

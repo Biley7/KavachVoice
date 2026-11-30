@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { generate1930Report } from "../services/api";
+import type { UiStrings } from "../i18n/uiStrings";
 import type {
   Report1930Request,
   Report1930Response,
@@ -35,6 +36,7 @@ type FetchState =
 type CopyState = "idle" | "copied" | "failed";
 
 interface Report1930ModalProps {
+  strings: UiStrings;
   open: boolean;
   onClose: () => void;
   request: Report1930Request;
@@ -42,18 +44,21 @@ interface Report1930ModalProps {
   soundEnabled: boolean;
   ttsSupported: boolean;
   isSpeaking: boolean;
+  /** Read the prepared script aloud once it is ready (voice-command entry). */
+  autoRead: boolean;
   speak: (text: string, lang: ResolvedLanguage) => void;
   stopSpeaking: () => void;
 }
 
-function describeError(error: unknown): string {
+function describeError(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return "We could not prepare the 1930 script just now.";
+  return fallback;
 }
 
 export function Report1930Modal({
+  strings,
   open,
   onClose,
   request,
@@ -61,6 +66,7 @@ export function Report1930Modal({
   soundEnabled,
   ttsSupported,
   isSpeaking,
+  autoRead,
   speak,
   stopSpeaking,
 }: Report1930ModalProps) {
@@ -69,10 +75,13 @@ export function Report1930Modal({
   const abortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const autoReadDoneRef = useRef(false);
 
   // Read the latest request without re-triggering the fetch on every render.
   const requestRef = useRef(request);
   requestRef.current = request;
+  const stringsRef = useRef(strings);
+  stringsRef.current = strings;
 
   const load = useCallback(async () => {
     abortRef.current?.abort();
@@ -89,7 +98,10 @@ export function Report1930Modal({
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
       }
-      setState({ kind: "error", message: describeError(error) });
+      setState({
+        kind: "error",
+        message: describeError(error, stringsRef.current.reportErrorTitle),
+      });
     }
   }, []);
 
@@ -97,6 +109,7 @@ export function Report1930Modal({
     if (!open) {
       return;
     }
+    autoReadDoneRef.current = false;
     setCopyState("idle");
     void load();
     return () => {
@@ -104,6 +117,20 @@ export function Report1930Modal({
       abortRef.current = null;
     };
   }, [open, load]);
+
+  // Voice-command entry: read the prepared script once, only when sound is on.
+  useEffect(() => {
+    if (!open || !autoRead || autoReadDoneRef.current) {
+      return;
+    }
+    if (state.kind !== "ready") {
+      return;
+    }
+    autoReadDoneRef.current = true;
+    if (soundEnabled && ttsSupported) {
+      speak(state.report.spoken_readback_script, language);
+    }
+  }, [open, autoRead, state, soundEnabled, ttsSupported, speak, language]);
 
   // Stop speech and clear the copy timer whenever the modal closes.
   useEffect(() => {
@@ -198,10 +225,10 @@ export function Report1930Modal({
             </span>
             <div>
               <h2 id="report-1930-title" className="text-xl font-semibold text-ink">
-                1930 Cyber Crime Helpline
+                {strings.reportModalTitle}
               </h2>
               <p className="mt-1 text-base leading-relaxed text-ink/70">
-                Prepare a script you can read to the operator.
+                {strings.reportModalSubtitle}
               </p>
             </div>
           </div>
@@ -209,7 +236,7 @@ export function Report1930Modal({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close 1930 reporting panel"
+            aria-label={strings.reportModalTitle}
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-hairline text-ink transition-colors hover:bg-canvas"
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -222,7 +249,7 @@ export function Report1930Modal({
             className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-danger px-4 text-base font-semibold text-white transition-colors hover:bg-danger/90"
           >
             <PhoneCall aria-hidden="true" className="h-5 w-5" />
-            Call 1930
+            {strings.reportCall}
           </a>
           <a
             href="https://cybercrime.gov.in"
@@ -236,13 +263,12 @@ export function Report1930Modal({
         </div>
 
         <p className="mt-3 rounded-lg border border-hairline bg-canvas px-3 py-2 text-sm leading-relaxed text-ink/70">
-          Preparing this script does not contact the helpline and does not submit a
-          government complaint. You still need to call 1930 yourself.
+          {strings.reportPrepareNote}
         </p>
 
         {state.kind === "loading" ? (
           <p className="mt-4 text-base text-ink/70" role="status">
-            Preparing your 1930 script…
+            {strings.reportLoading}
           </p>
         ) : null}
 
@@ -250,7 +276,7 @@ export function Report1930Modal({
           <div className="mt-4 rounded-xl border border-danger/40 bg-danger/5 p-4">
             <p className="flex items-start gap-2 text-base font-semibold text-danger">
               <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-              We could not prepare your 1930 script.
+              {strings.reportErrorTitle}
             </p>
             <p className="mt-1 text-base leading-relaxed text-ink/70">
               {state.message}
@@ -261,7 +287,7 @@ export function Report1930Modal({
               className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
             >
               <RotateCw aria-hidden="true" className="h-4 w-4" />
-              Try again
+              {strings.reportTryAgain}
             </button>
           </div>
         ) : null}
@@ -271,22 +297,28 @@ export function Report1930Modal({
             <dl className="flex flex-col gap-3 rounded-xl border border-hairline bg-canvas p-4">
               <div>
                 <dt className="text-sm font-medium text-ink/60">
-                  Script prepared (IST) — not the time of the call
+                  {strings.reportScriptTimestamp}
                 </dt>
                 <dd className="text-base text-ink">{report.incident_timestamp_ist}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-ink/60">Scam category</dt>
+                <dt className="text-sm font-medium text-ink/60">
+                  {strings.reportCategory}
+                </dt>
                 <dd className="text-base text-ink">{report.scam_category_label}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-ink/60">Demanded amount</dt>
+                <dt className="text-sm font-medium text-ink/60">
+                  {strings.reportAmount}
+                </dt>
                 <dd className="text-base text-ink">{report.demanded_amount}</dd>
               </div>
             </dl>
 
             <div>
-              <h3 className="text-base font-semibold text-ink">Incident summary</h3>
+              <h3 className="text-base font-semibold text-ink">
+                {strings.reportSummaryTitle}
+              </h3>
               <p className="mt-2 whitespace-pre-wrap rounded-xl border border-hairline bg-white p-4 text-base leading-relaxed text-ink/80">
                 {report.incident_summary}
               </p>
@@ -294,7 +326,7 @@ export function Report1930Modal({
 
             <div>
               <h3 className="text-base font-semibold text-ink">
-                What the operator will hear
+                {strings.reportReadbackTitle}
               </h3>
               <p className="mt-2 whitespace-pre-wrap rounded-xl border border-hairline bg-white p-4 text-base leading-relaxed text-ink/80">
                 {report.spoken_readback_script}
@@ -313,7 +345,7 @@ export function Report1930Modal({
                 ) : (
                   <Volume2 aria-hidden="true" className="h-5 w-5" />
                 )}
-                {isSpeaking ? "Stop Reading" : "Read Script Aloud"}
+                {isSpeaking ? strings.reportStopReading : strings.reportReadAloud}
               </button>
               <button
                 type="button"
@@ -325,31 +357,30 @@ export function Report1930Modal({
                 ) : (
                   <Copy aria-hidden="true" className="h-5 w-5" />
                 )}
-                {copyState === "copied" ? "Copied" : "Copy 1930 Summary"}
+                {copyState === "copied" ? strings.reportCopied : strings.reportCopySummary}
               </button>
             </div>
 
             {!ttsSupported ? (
               <p className="text-sm text-ink/60">
-                Spoken playback is not available in this browser. You can read the
-                script above.
+                {strings.reportTtsUnavailable}
               </p>
             ) : null}
             {ttsSupported && !soundEnabled ? (
               <p className="text-sm text-ink/60">
-                Spoken guidance is muted. Turn sound on to hear the script.
+                {strings.reportMuted}
               </p>
             ) : null}
             {copyState === "failed" ? (
               <p className="flex items-start gap-2 text-base text-danger" role="status">
                 <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-                Could not copy automatically. Press and hold the summary above to copy it.
+                {strings.reportCopyFailed}
               </p>
             ) : null}
 
             <div>
               <h3 className="text-base font-semibold text-ink">
-                Have this ready when you call
+                {strings.reportChecklistTitle}
               </h3>
               <ul className="mt-3 flex flex-col gap-2">
                 {report.checklist.map((item, index) => (

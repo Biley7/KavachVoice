@@ -278,3 +278,66 @@ def test_all_phase_one_routes_are_registered() -> None:
         "/api/whatsapp/send",
         "/api/report-1930",
     }.issubset(paths)
+
+
+# ---------------------------------------------------------------------------
+# Phase 6 — WhatsApp relief rationale is never empty (all risks × languages)
+# ---------------------------------------------------------------------------
+
+PHASE6_RISK_PAYLOADS = {
+    "RED": {"input_mode": "fallback_card", "fallback_card": "police_threat"},
+    "AMBER": {
+        "transcript": "Please do this immediately, it is very urgent and right now.",
+        "confidence": 0.95,
+    },
+    "GREEN": {
+        "transcript": "My clinic confirmed my dentist appointment at 5 PM tomorrow",
+        "confidence": 0.95,
+    },
+}
+
+
+@pytest.mark.parametrize("risk_level", ["RED", "AMBER", "GREEN"])
+@pytest.mark.parametrize("language", ["en-IN", "hi-IN", "bn-IN"])
+def test_whatsapp_relief_why_fake_is_never_empty(
+    client: TestClient, risk_level: str, language: str
+) -> None:
+    response = client.post(
+        "/api/analyze",
+        json={**PHASE6_RISK_PAYLOADS[risk_level], "language": language},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == risk_level
+
+    relief = body["whatsapp_relief"]
+    assert relief["why_fake"].strip() != ""
+    # The rationale must also be present inside the shareable message.
+    assert relief["why_fake"] in relief["formatted_message"]
+
+
+@pytest.mark.parametrize(
+    ("language", "expected_label"),
+    [
+        ("en-IN", "No Scam Detected"),
+        ("hi-IN", "कोई धोखाधड़ी नहीं मिली"),
+        ("bn-IN", "কোনো প্রতারণা পাওয়া যায়নি"),
+    ],
+)
+def test_green_scam_label_and_headline_are_distinct(
+    client: TestClient, language: str, expected_label: str
+) -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "transcript": "My clinic confirmed my dentist appointment at 5 PM tomorrow",
+            "confidence": 0.95,
+            "language": language,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "GREEN"
+    assert body["scam_label"] == expected_label
+    # The headline must not simply repeat the explanation.
+    assert body["headline"] != body["explanation"]

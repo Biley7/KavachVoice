@@ -9,53 +9,65 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { languageName, type UiStrings } from "../i18n/uiStrings";
 import type { AnalyzeResponse, RiskLevel } from "../types/shield";
 
+export interface VoiceCommandLink {
+  url: string;
+  label: string;
+}
+
 interface VerdictCardProps {
+  strings: UiStrings;
   response: AnalyzeResponse;
   soundEnabled: boolean;
   ttsSupported: boolean;
   isSpeaking: boolean;
   clarifying: boolean;
-  onToggleSound: () => void;
+  /** True while the hands-free voice-command session is listening. */
+  speakingCommand: boolean;
+  /** Localized confirmation / retry text for the last voice command. */
+  commandFeedback: string | null;
+  /** Tappable fallback when a popup was blocked (never claimed as opened). */
+  commandLink: VoiceCommandLink | null;
   onReplay: () => void;
   onStopSpeaking: () => void;
   onClarify: () => void;
   onReset: () => void;
+  onSpeakNextStep: () => void;
   /** Phase 3 extension slot (WhatsApp relief, 1930 report, …). */
   children?: ReactNode;
 }
 
 const VERDICT_THEME: Record<
   RiskLevel,
-  { fill: string; label: string; Icon: typeof ShieldAlert }
+  { fill: string; Icon: typeof ShieldAlert }
 > = {
-  RED: { fill: "bg-danger", label: "SCAM ALERT", Icon: ShieldAlert },
-  AMBER: { fill: "bg-warning", label: "PAUSE & VERIFY", Icon: AlertTriangle },
-  GREEN: { fill: "bg-safe", label: "LIKELY SAFE", Icon: ShieldCheck },
-};
-
-const LANGUAGE_LABELS: Record<string, string> = {
-  "en-IN": "English",
-  "hi-IN": "हिंदी",
-  "bn-IN": "বাংলা",
+  RED: { fill: "bg-danger", Icon: ShieldAlert },
+  AMBER: { fill: "bg-warning", Icon: AlertTriangle },
+  GREEN: { fill: "bg-safe", Icon: ShieldCheck },
 };
 
 export function VerdictCard({
+  strings,
   response,
   soundEnabled,
   ttsSupported,
   isSpeaking,
   clarifying,
-  onToggleSound,
+  speakingCommand,
+  commandFeedback,
+  commandLink,
   onReplay,
   onStopSpeaking,
   onClarify,
   onReset,
+  onSpeakNextStep,
   children,
 }: VerdictCardProps) {
   const theme = VERDICT_THEME[response.risk_level];
   const { Icon } = theme;
+  const canSpeak = soundEnabled && ttsSupported;
 
   return (
     <section className="animate-kavach-enter flex flex-col gap-5">
@@ -63,17 +75,19 @@ export function VerdictCard({
         <div className="flex items-start gap-3">
           <Icon className="h-7 w-7 shrink-0" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold tracking-wide">{theme.label}</p>
+            <p className="text-sm font-semibold tracking-wide">
+              {strings.riskLabels[response.risk_level]}
+            </p>
             <p className="mt-0.5 text-xl font-bold leading-tight">
               {response.scam_label}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
               <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
-                {LANGUAGE_LABELS[response.detected_language] ?? response.detected_language}
+                {languageName(strings, response.detected_language)}
               </span>
               {response.extracted_amount ? (
                 <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
-                  Amount: {response.extracted_amount}
+                  {strings.amountPrefix} {response.extracted_amount}
                 </span>
               ) : null}
             </div>
@@ -88,51 +102,73 @@ export function VerdictCard({
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2">
         {isSpeaking ? (
           <button
             type="button"
             onClick={onStopSpeaking}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
           >
             <VolumeX className="h-5 w-5" aria-hidden="true" />
-            Stop Speaking
+            {strings.stopSpeaking}
           </button>
         ) : (
           <button
             type="button"
             onClick={onReplay}
-            disabled={!ttsSupported}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!canSpeak}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Volume2 className="h-5 w-5" aria-hidden="true" />
-            Replay Voice
+            {strings.replayVoiceGuidance}
           </button>
         )}
+
         <button
           type="button"
-          onClick={onToggleSound}
-          aria-pressed={soundEnabled}
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-medium text-ink transition-colors hover:bg-canvas"
+          onClick={onSpeakNextStep}
+          aria-pressed={speakingCommand}
+          className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border px-4 text-base font-medium transition-colors ${
+            speakingCommand
+              ? "border-ink bg-ink text-white hover:bg-ink/90"
+              : "border-hairline bg-white text-ink hover:bg-canvas"
+          }`}
         >
-          {soundEnabled ? (
-            <Volume2 className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <VolumeX className="h-5 w-5" aria-hidden="true" />
-          )}
-          {soundEnabled ? "Sound On" : "Muted"}
+          <Mic className="h-5 w-5" aria-hidden="true" />
+          {speakingCommand ? strings.cmdListening : strings.speakNextStep}
         </button>
+
+        <p className="text-sm leading-relaxed text-ink/60">
+          {strings.speakNextStepHint}
+        </p>
+
+        {commandFeedback ? (
+          <p
+            role="status"
+            className="rounded-lg border border-hairline bg-canvas px-3 py-2 text-base leading-relaxed text-ink/80"
+          >
+            {commandFeedback}
+          </p>
+        ) : null}
+
+        {commandLink ? (
+          <a
+            href={commandLink.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-whatsapp bg-white px-4 text-base font-semibold text-whatsapp transition-colors hover:bg-whatsapp-surface"
+          >
+            {commandLink.label}
+          </a>
+        ) : null}
       </div>
 
       {!ttsSupported ? (
-        <p className="text-base text-ink/60">
-          Spoken playback is not available in this browser. The full written
-          guidance is shown below.
-        </p>
+        <p className="text-base text-ink/60">{strings.ttsUnavailable}</p>
       ) : null}
 
       <div>
-        <h3 className="text-base font-semibold text-ink">What to do now</h3>
+        <h3 className="text-base font-semibold text-ink">{strings.whatToDoNow}</h3>
         <ol className="mt-3 flex flex-col gap-3">
           {response.action_steps.map((step, index) => (
             <li
@@ -156,7 +192,7 @@ export function VerdictCard({
       {response.matched_signals.length > 0 ? (
         <div>
           <h3 className="text-base font-semibold text-ink">
-            Why this looks suspicious
+            {strings.whySuspicious}
           </h3>
           <ul className="mt-3 flex flex-wrap gap-2">
             {response.matched_signals.map((signal, index) => (
@@ -183,7 +219,7 @@ export function VerdictCard({
       {response.needs_clarification && response.clarification_question ? (
         <div className="rounded-xl border border-warning/40 bg-warning/5 p-4">
           <p className="text-base font-semibold text-warning">
-            I need one more detail
+            {strings.needMoreDetail}
           </p>
           <p className="mt-1 text-lg leading-relaxed text-ink/80">
             {response.clarification_question}
@@ -195,14 +231,18 @@ export function VerdictCard({
             className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-lg bg-ink px-5 text-base font-semibold text-white transition-colors hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Mic className="h-5 w-5" aria-hidden="true" />
-            {clarifying ? "Listening…" : "Answer by Voice"}
+            {clarifying ? strings.answerListening : strings.answerByVoice}
           </button>
         </div>
       ) : null}
 
-      <p className="text-sm text-ink/50">
-        Shield: {response.engine_mode} &bull; AI Deep Check:{" "}
-        {response.llm_status}
+      {children ? <div className="flex flex-col gap-4">{children}</div> : null}
+
+      <p className="inline-flex items-center gap-2 self-start rounded-full border border-hairline bg-canvas px-3 py-1.5 text-sm font-medium text-ink/70">
+        <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-teal" />
+        {response.engine_mode === "hybrid_gemini_enhanced"
+          ? strings.trustHybrid
+          : strings.trustOffline}
       </p>
 
       <button
@@ -211,10 +251,8 @@ export function VerdictCard({
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-hairline bg-white px-4 text-base font-semibold text-ink transition-colors hover:bg-canvas"
       >
         <RotateCcw className="h-5 w-5" aria-hidden="true" />
-        Check Another Call or Message
+        {strings.checkAnother}
       </button>
-
-      {children ? <div className="flex flex-col gap-4">{children}</div> : null}
     </section>
   );
 }

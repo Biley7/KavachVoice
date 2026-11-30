@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { UNSUPPORTED_STT_MESSAGE } from "../hooks/useVoice";
+import type { UiStrings } from "../i18n/uiStrings";
 import type { InputMode, TriggerHighlight } from "../types/shield";
 
 export type VoiceStage = "idle" | "listening" | "analyzing" | "live" | "verdict";
@@ -17,6 +18,8 @@ export type VoiceStage = "idle" | "listening" | "analyzing" | "live" | "verdict"
 export const MAX_TRANSCRIPT_LENGTH = 3000;
 
 interface MicStageProps {
+  /** Localized interface strings for the active UI language. */
+  strings: UiStrings;
   stage: VoiceStage;
   level: number;
   interimTranscript: string;
@@ -49,9 +52,9 @@ interface MicStageProps {
 
 const BAR_WEIGHTS = [0.35, 0.55, 0.78, 1, 0.78, 0.55, 0.35];
 
-const MODE_OPTIONS: ReadonlyArray<{ value: InputMode; label: string }> = [
-  { value: "voice_describe", label: "Describe Call / Message" },
-  { value: "speakerphone_live", label: "Speakerphone Live" },
+const MODE_ORDER: ReadonlyArray<InputMode> = [
+  "voice_describe",
+  "speakerphone_live",
 ];
 
 function VoiceLevelBars({ level }: { level: number }) {
@@ -75,28 +78,36 @@ function ModeSelector({
   value,
   onChange,
   disabled,
+  strings,
 }: {
   value: InputMode;
   onChange: (mode: InputMode) => void;
   disabled: boolean;
+  strings: UiStrings;
 }) {
+  const labels: Record<InputMode, string> = {
+    voice_describe: strings.modeDescribe,
+    speakerphone_live: strings.modeLive,
+    fallback_card: strings.modeDescribe,
+    demo: strings.modeDescribe,
+  };
   return (
     <div
       role="radiogroup"
-      aria-label="How do you want to check the call?"
+      aria-label={strings.modeGroupAria}
       className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs"
     >
-      {MODE_OPTIONS.map((option) => {
-        const selected = option.value === value;
-        const Icon = option.value === "voice_describe" ? MessageSquare : Radio;
+      {MODE_ORDER.map((mode) => {
+        const selected = mode === value;
+        const Icon = mode === "voice_describe" ? MessageSquare : Radio;
         return (
           <button
-            key={option.value}
+            key={mode}
             type="button"
             role="radio"
             aria-checked={selected}
             disabled={disabled}
-            onClick={() => onChange(option.value)}
+            onClick={() => onChange(mode)}
             className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-3 sm:text-sm ${
               selected
                 ? "bg-[#0D253F] text-white shadow-xs"
@@ -104,7 +115,7 @@ function ModeSelector({
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{option.label}</span>
+            <span className="truncate">{labels[mode]}</span>
           </button>
         );
       })}
@@ -112,13 +123,19 @@ function ModeSelector({
   );
 }
 
-function SignalChips({ signals }: { signals: TriggerHighlight[] }) {
+function SignalChips({
+  signals,
+  strings,
+}: {
+  signals: TriggerHighlight[];
+  strings: UiStrings;
+}) {
   if (signals.length === 0) {
     return null;
   }
   return (
     <div className="w-full text-left">
-      <p className="text-sm font-medium text-ink/60">Warning words heard so far</p>
+      <p className="text-sm font-medium text-ink/60">{strings.warningWords}</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {signals.map((signal, index) => (
           <li
@@ -139,6 +156,7 @@ function SignalChips({ signals }: { signals: TriggerHighlight[] }) {
 }
 
 export function MicStage({
+  strings,
   stage,
   level,
   interimTranscript,
@@ -174,7 +192,7 @@ export function MicStage({
       <section className="flex w-full flex-col items-center gap-5 rounded-2xl border border-slate-200/90 bg-white px-5 py-6 text-center shadow-2xs">
         <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em] text-slate-500">
           <span className="h-2 w-2 animate-pulse rounded-full bg-teal" aria-hidden="true" />
-          LIVE SPEAKERPHONE WATCH
+          {strings.liveEyebrow}
         </p>
         <div className="relative">
           <span
@@ -184,26 +202,26 @@ export function MicStage({
           <button
             type="button"
             onClick={stop}
-            aria-label={simulating ? "Stop the simulated call" : "Stop listening and check this call"}
+            aria-label={simulating ? strings.stopSimulation : strings.stopAndCheck}
             className="relative flex h-32 w-32 items-center justify-center rounded-full bg-danger text-white transition-all hover:bg-danger/90 active:scale-[0.97]"
           >
             <Square className="h-10 w-10" aria-hidden="true" />
           </button>
         </div>
         <p className="text-lg font-semibold text-ink">
-          {simulating ? "Simulated call in progress" : "Listening on speakerphone…"}
+          {simulating ? strings.simulatedInProgress : strings.listeningSpeakerphone}
         </p>
 
         {!simulating ? <VoiceLevelBars level={level} /> : null}
 
         <div className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">What we are hearing</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{strings.whatWeHear}</p>
           <p className="mt-1 text-lg leading-relaxed text-ink">
             {simulating ? (
               simulatedTranscript ? (
                 <span>{simulatedTranscript}</span>
               ) : (
-                <span className="text-ink/40">Starting the call…</span>
+                <span className="text-ink/40">{strings.startingCall}</span>
               )
             ) : (
               <>
@@ -212,14 +230,14 @@ export function MicStage({
                   <span className="text-ink/50">{interimTranscript}</span>
                 ) : null}
                 {!finalTranscript && !interimTranscript ? (
-                  <span className="text-ink/40">Speak now…</span>
+                  <span className="text-ink/40">{strings.speakNow}</span>
                 ) : null}
               </>
             )}
           </p>
         </div>
 
-        <SignalChips signals={liveSignals} />
+        <SignalChips signals={liveSignals} strings={strings} />
 
         {liveWarning ? (
           <p
@@ -232,13 +250,11 @@ export function MicStage({
 
         {simulating ? (
           <p role="note" className="w-full text-left text-sm leading-relaxed text-slate-500">
-            This is a simulated call for testing. It uses a test transcript instead
-            of a real microphone.
+            {strings.simDisclaimer}
           </p>
         ) : (
           <p className="text-sm leading-relaxed text-slate-500">
-            The microphone is active. KavachVoice hears your phone on speakerphone.
-            It does not access your call directly.
+            {strings.liveMicNote}
           </p>
         )}
 
@@ -248,7 +264,7 @@ export function MicStage({
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-danger px-5 text-base font-semibold text-white transition-colors hover:bg-danger/90"
         >
           <Square className="h-5 w-5" aria-hidden="true" />
-          {simulating ? "Stop Simulation" : "Stop & Check Now"}
+          {simulating ? strings.stopSimulation : strings.stopAndCheck}
         </button>
       </section>
     );
@@ -262,16 +278,16 @@ export function MicStage({
           <button
             type="button"
             onClick={onMicTap}
-            aria-label="Stop listening and check this call"
+            aria-label={strings.stopAndCheck}
             className="relative flex h-32 w-32 items-center justify-center rounded-full bg-danger text-white transition-all hover:bg-red-700 active:scale-[0.97]"
           >
             <Square className="h-10 w-10" aria-hidden="true" />
           </button>
         </div>
-        <p className="text-lg font-semibold text-ink">Listening… Tap to Check</p>
+        <p className="text-lg font-semibold text-ink">{strings.listeningTapToCheck}</p>
         <VoiceLevelBars level={level} />
         <div className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">What we are hearing</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{strings.whatWeHear}</p>
           <p className="mt-1 text-lg leading-relaxed text-ink">
             {finalTranscript ? (
               <span>{finalTranscript} </span>
@@ -280,12 +296,12 @@ export function MicStage({
               <span className="text-ink/50">{interimTranscript}</span>
             ) : null}
             {!finalTranscript && !interimTranscript ? (
-              <span className="text-ink/40">Speak now…</span>
+              <span className="text-ink/40">{strings.speakNow}</span>
             ) : null}
           </p>
         </div>
-        <SignalChips signals={liveSignals} />
-        <p className="text-sm text-slate-500">The microphone is active.</p>
+        <SignalChips signals={liveSignals} strings={strings} />
+        <p className="text-sm text-slate-500">{strings.micActive}</p>
       </section>
     );
   }
@@ -302,7 +318,7 @@ export function MicStage({
           <Loader2 className="h-10 w-10 animate-spin" aria-hidden="true" />
         </button>
         <p className="text-lg font-semibold text-ink">
-          Checking against known Indian scam patterns…
+          {strings.analyzingMessage}
         </p>
         {capturedTranscript ? (
           <p className="w-full rounded-xl border border-hairline bg-white p-4 text-left text-lg leading-relaxed text-ink/80">
@@ -332,30 +348,28 @@ export function MicStage({
         value={inputMode}
         onChange={onSelectMode}
         disabled={modeLocked}
+        strings={strings}
       />
 
       <div className="flex w-full flex-col items-center gap-5 rounded-2xl border border-slate-200/90 bg-white px-5 py-6 text-center shadow-2xs">
         {liveMode ? (
           <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em] text-slate-500">
             <span className="h-2 w-2 animate-pulse rounded-full bg-teal" aria-hidden="true" />
-            LIVE SPEAKERPHONE WATCH
+            {strings.liveEyebrow}
           </p>
         ) : null}
         <div>
           <h2 className="text-2xl font-bold text-ink">
-            {liveMode ? "Is this call a scam?" : "Suspicious call or payment link?"}
+            {liveMode ? strings.heroTitleLive : strings.heroTitle}
           </h2>
           <p className="mt-2 text-base leading-relaxed text-slate-600">
-            {liveMode
-              ? "Put the suspicious call on speakerphone and tap Listen. KavachVoice listens for threat words while the call is audible."
-              : "Tap once and tell me what they are saying."}
+            {liveMode ? strings.heroSubtitleLive : strings.heroSubtitle}
           </p>
         </div>
 
         {liveMode ? (
           <p className="w-full rounded-xl bg-slate-50 px-3 py-2 text-left text-sm leading-relaxed text-slate-600">
-            KavachVoice uses your microphone to hear the speakerphone. It does not
-            access or record your phone call directly.
+            {strings.livePrivacyNote}
           </p>
         ) : null}
 
@@ -387,9 +401,7 @@ export function MicStage({
             onClick={onMicTap}
             disabled={!sttSupported}
             aria-label={
-              liveMode
-                ? "Start listening to the speakerphone call"
-                : "Tap and speak to describe the suspicious call or message"
+              liveMode ? strings.micAriaListen : strings.micAriaDescribe
             }
             className="relative flex h-32 w-32 items-center justify-center rounded-full bg-[#0D253F] text-white transition-all hover:bg-[#133357] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -401,7 +413,7 @@ export function MicStage({
           </button>
         </div>
         <p className="-mt-2 text-base font-bold text-[#0D253F]">
-          {liveMode ? "Tap to Listen" : "Tap & Speak"}
+          {liveMode ? strings.tapToListen : strings.tapAndSpeak}
         </p>
 
         {liveMode ? (
@@ -411,7 +423,7 @@ export function MicStage({
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-slate-50"
           >
             <AudioLines className="h-4 w-4" aria-hidden="true" />
-            Simulate Live Scam Call
+            {strings.simulateLiveScamCall}
           </button>
         ) : null}
 
@@ -430,7 +442,7 @@ export function MicStage({
               htmlFor="manual-transcript"
               className="text-sm font-medium text-ink"
             >
-              Type or paste what they said
+              {strings.manualLabel}
             </label>
             <textarea
               id="manual-transcript"
@@ -443,7 +455,7 @@ export function MicStage({
                   setEmptyError(false);
                 }
               }}
-              placeholder="Example: They said my electricity will be cut unless I pay ₹10 now."
+              placeholder={strings.manualPlaceholder}
               className="mt-2 w-full resize-y rounded-xl border border-hairline bg-white p-3 text-lg leading-relaxed text-ink"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
@@ -456,12 +468,12 @@ export function MicStage({
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0D253F] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#133357]"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                Check this
+                {strings.checkThis}
               </button>
             </div>
             {emptyError ? (
               <p className="mt-2 text-base text-danger">
-                Please type or paste something first.
+                {strings.manualEmptyError}
               </p>
             ) : null}
           </div>
@@ -471,7 +483,7 @@ export function MicStage({
             onClick={() => setManualOpen(true)}
             className="text-xs text-slate-500 underline underline-offset-4 transition-colors hover:text-slate-800"
           >
-            Can&apos;t speak right now? Type or paste text
+            {strings.manualLink}
           </button>
         )}
       </div>
